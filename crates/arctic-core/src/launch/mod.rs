@@ -16,6 +16,7 @@ mod instance_probe;
 pub mod jvm_log;
 mod language;
 pub mod logparse;
+pub mod local_installation;
 #[cfg(any(windows, test))]
 mod named_runtime;
 #[cfg(test)]
@@ -511,7 +512,19 @@ impl WatchedLaunch {
 
 fn prepare_in(req: &LaunchRequest, game_dir: &Path, progress: Progress) -> Result<LaunchPlan> {
     // A stale in-memory instance (Performance still on for plain Vanilla) must not send it to Fabric.
-    let instance = req.instance.clone().normalized();
+    let mut instance = req.instance.clone().normalized();
+    if !req.account.is_microsoft() {
+        // The built-in profile used to silently select and fetch a performance loader.
+        // In local-only alpha that must not prevent the existing owned vanilla game
+        // from launching. This is a per-launch choice; saved preferences are untouched.
+        if instance.is_default() && instance.loader.kind().is_none() {
+            instance.arctic_mod=false;instance.performance=false;instance.shaders=false;instance.extras.clear();
+        }
+        if let Some(source)=local_installation::selected(req.dirs) {
+            let java=local_installation::import(req.dirs,req.version,game_dir,&source,progress)?;
+            if instance.java_path.is_none() && req.settings.java_override.is_none() { instance.java_path=java; }
+        }
+    }
     let req = &LaunchRequest {
         instance: &instance,
         ..req.clone()

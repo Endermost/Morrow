@@ -1,4 +1,4 @@
-Morrow by Endermost, 0.1.0-alpha.1
+Morrow by Endermost, 0.1.0-alpha.2
 GNU General Public License v3 or later (GPL-3.0-or-later).
 Source and full notices: https://github.com/Endermost/Morrow
 Corresponding source for this exact distribution (including launcher, generated client source and custom installer source) must accompany the binary at the release's download location. Original Arctic Launcher contributors and third-party licenses are credited in LICENSE and THIRD_PARTY_NOTICES.

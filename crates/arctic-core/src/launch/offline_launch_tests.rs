@@ -168,3 +168,70 @@ fn username_only_with_network_available_still_never_downloads_missing_client(){
     assert!(!client.exists());
     assert!(!crate::net::offline::is_cache_only());
 }
+// A legitimate installation fixture copied through the same prepare() entry used by Play.
+// The source is independent from Morrow and is never modified.
+#[test]
+fn selected_owned_installation_imports_verified_client_and_assets_for_play(){
+    let mut cached=cached_fabric_instance();
+    let source=tempfile::tempdir().unwrap();
+    let root=source.path();
+    for dir in ["versions/1.21.4","libraries","assets/indexes"] {fs::create_dir_all(root.join(dir)).unwrap();}
+    let asset=b"fixture texture";
+    let asset_hash=sha1(asset);
+    let object=root.join("assets/objects").join(&asset_hash[..2]).join(&asset_hash);
+    fs::create_dir_all(object.parent().unwrap()).unwrap();fs::write(&object,asset).unwrap();
+    let idx=serde_json::to_vec(&json!({"objects":{"textures/test.png":{"hash":asset_hash,"size":asset.len()}}})).unwrap();
+    fs::write(cached.dirs.assets().join("indexes/test.json"),&idx).unwrap();
+    let metadata=cached.dirs.version_dir("1.21.4").join("1.21.4.json");
+    let mut v:serde_json::Value=serde_json::from_slice(&fs::read(&metadata).unwrap()).unwrap();
+    v["assetIndex"]["sha1"]=json!(sha1(&idx));v["assetIndex"]["size"]=json!(idx.len());
+    let jar=jar_with_class("fixture/Library.class");
+    let library_path="fixture/library/1/library-1.jar";
+    let library=root.join("libraries").join(library_path);
+    fs::create_dir_all(library.parent().unwrap()).unwrap();fs::write(&library,&jar).unwrap();
+    v["libraries"]=json!([{"name":"fixture:library:1","downloads":{"artifact":{"path":library_path,"sha1":sha1(&jar),"size":jar.len(),"url":REMOTE}}}]);
+    save_json(&metadata,&v).unwrap();cached.entry.sha1=crate::net::sha1_file(&metadata).unwrap();
+    for (old,new) in [
+        (cached.dirs.version_dir("1.21.4").join("1.21.4.json"),root.join("versions/1.21.4/1.21.4.json")),
+        (cached.dirs.version_dir("1.21.4").join("1.21.4.jar"),root.join("versions/1.21.4/1.21.4.jar")),
+        (cached.dirs.assets().join("indexes/test.json"),root.join("assets/indexes/test.json"))
+    ]{
+        fs::copy(&old,&new).unwrap();fs::remove_file(&old).unwrap();
+    }
+    local_installation::select(&cached.dirs,root).unwrap();
+    let account=crate::auth::offline::create("OfflineTest").unwrap();
+    let settings=Settings::default();
+    let watched=prepare_watched(&LaunchRequest{dirs:&cached.dirs,version:&cached.entry,instance:&cached.instance,account:&account,settings:&settings,bridge:None,copy:0,quick_play:None},&|_|{}).unwrap();
+    let plan=&watched.plan;
+    assert!(plan.args.iter().any(|a|a.contains("1.21.4.jar")));
+    assert_eq!(fs::read(root.join("versions/1.21.4/1.21.4.jar")).unwrap(),fs::read(cached.dirs.version_dir("1.21.4").join("1.21.4.jar")).unwrap());
+    assert_eq!(fs::read(cached.dirs.assets().join("objects").join(&asset_hash[..2]).join(&asset_hash)).unwrap(),asset);
+    assert_eq!(fs::read(cached.dirs.libraries().join(library_path)).unwrap(),jar);
+    assert!(!crate::net::offline::is_cache_only());
+}
+#[test]
+fn selected_installation_wrong_client_is_never_copied_or_downloaded(){
+    let cached=cached_fabric_instance();
+    let source=tempfile::tempdir().unwrap();
+    let root=source.path();
+    for dir in ["versions/1.21.4","libraries","assets/indexes"] {fs::create_dir_all(root.join(dir)).unwrap();}
+    let src=root.join("versions/1.21.4/1.21.4.jar");
+    let dst=cached.dirs.version_dir("1.21.4").join("1.21.4.jar");
+    let mut bytes=fs::read(&dst).unwrap();bytes[0]^=0xff;
+    fs::write(&src,&bytes).unwrap();fs::remove_file(&dst).unwrap();
+    local_installation::select(&cached.dirs,root).unwrap();
+    assert!(prepare_offline(&cached).is_err());
+    assert!(!dst.exists());
+    assert_eq!(fs::read(src).unwrap(),bytes);
+}
+#[test]
+fn built_in_offline_profile_launches_existing_vanilla_without_downloading_performance_mods(){
+    let mut cached=cached_fabric_instance();
+    let java=cached.instance.java_path.clone();
+    cached.instance=Instance::arctic_default();cached.instance.java_path=java;
+    assert!(cached.instance.performance);
+    let plan=prepare_offline(&cached).unwrap();
+    assert!(plan.args.iter().any(|a|a=="net.minecraft.client.main.Main"));
+    assert!(!plan.args.iter().any(|a|a=="net.fabricmc.loader.impl.launch.knot.KnotClient"));
+    assert!(cached.instance.performance); // only launch-time override, no mutation
+}

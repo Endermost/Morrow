@@ -18,8 +18,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Morrow by Endermost")]
 [assembly: AssemblyCompany("Endermost")]
 [assembly: AssemblyDescription("Morrow by Endermost alpha setup")]
-[assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.1")]
+[assembly: AssemblyVersion("0.1.0.2")]
+[assembly: AssemblyFileVersion("0.1.0.2")]
 
 static class Setup
 {
@@ -128,7 +128,7 @@ static class Setup
         File.WriteAllText(Path.Combine(Fixture,"registration.txt"),Root);
 #else
         using(var k=Registry.CurrentUser.CreateSubKey(KeyPath)){
-            k.SetValue("DisplayName",Product); k.SetValue("Publisher","Endermost"); k.SetValue("DisplayVersion","0.1.0-alpha.1");
+            k.SetValue("DisplayName",Product); k.SetValue("Publisher","Endermost"); k.SetValue("DisplayVersion","0.1.0-alpha.2");
             k.SetValue("InstallLocation",Root); k.SetValue("DisplayIcon",Launcher);
             k.SetValue("UninstallString",Quote(Path.Combine(Root,"Uninstall.exe")));
             k.SetValue("NoModify",1,RegistryValueKind.DWord); k.SetValue("NoRepair",1,RegistryValueKind.DWord);
@@ -155,7 +155,7 @@ static class Setup
         if(File.Exists(Launcher)) {
             var existing=FileVersionInfo.GetVersionInfo(Launcher);
             var version=new Version(existing.FileMajorPart,existing.FileMinorPart,existing.FileBuildPart,existing.FilePrivatePart);
-            if(version>new Version(0,1,0,1))throw new IOException("A newer Morrow version is already installed.");
+            if(version>new Version(0,1,0,2))throw new IOException("A newer Morrow version is already installed.");
         }
         string stage=Path.Combine(Root,".setup-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
@@ -335,7 +335,7 @@ static class Setup
         var path=new Label{Location=new Point(25,153),Size=new Size(642,31),Text="Installation folder: "+Root,ForeColor=Color.FromArgb(165,189,236),AutoEllipsis=true};
         var desktop=new CheckBox{Location=new Point(25,194),Size=new Size(610,28),Text="Create a desktop shortcut",Checked=true,ForeColor=Color.White};
         panel.Controls.AddRange(new Control[]{heading,body,path,desktop});
-        var status=new Label{Location=new Point(36,404),Size=new Size(436,58),Text="Offline installer  |  Windows x64  |  0.1.0-alpha.1",ForeColor=Color.FromArgb(182,203,242),BackColor=Color.Transparent};
+        var status=new Label{Location=new Point(36,404),Size=new Size(436,58),Text="Offline installer  |  Windows x64  |  0.1.0-alpha.2",ForeColor=Color.FromArgb(182,203,242),BackColor=Color.Transparent};
         var button=new Button{Location=new Point(496,403),Size=new Size(230,62),Text="Install Morrow",BackColor=Color.FromArgb(255,199,105),ForeColor=Color.FromArgb(16,22,39),Font=new Font("Segoe UI",13f,FontStyle.Bold),FlatStyle=FlatStyle.Flat};
         button.FlatAppearance.BorderSize=0;
         bool busy=false,done=false;

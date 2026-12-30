@@ -109,6 +109,37 @@ impl ArcticApp {
         });
         ui.add_space(10.0);
         self.launch_status(ui);
+        if self.accounts.active().is_some_and(|a| !a.is_microsoft()) {
+            ui.label(RichText::new("Offline play uses an existing Minecraft installation that you own. The built-in profile launches vanilla; custom modded profiles need their loader already installed.").small().color(p.muted));
+            let source=arctic_core::launch::local_installation::selected(&self.dirs);
+            ui.horizontal(|ui| {
+                if source.is_none() && let Some(path)=arctic_core::launch::local_installation::discover() {
+                    if ui.button("Use my installed Minecraft").on_hover_text("Use the official installation on this PC only if you own the game.").clicked() {
+                        if let Err(e)=arctic_core::launch::local_installation::select(&self.dirs,&path) { self.toasts.push(crate::toasts::Kind::Error,"Import installation",e.to_string()); }
+                    }
+                }
+                if ui.button(if source.is_some() {"Change owned game folder"} else {"Locate my owned game"}).clicked() {
+                    if let Some(path)=rfd::FileDialog::new().set_title("Select your legally installed Minecraft game").pick_folder() {
+                        if let Err(e)=arctic_core::launch::local_installation::select(&self.dirs,&path) { self.toasts.push(crate::toasts::Kind::Error,"Import installation",e.to_string()); }
+                    }
+                }
+                if source.is_some(){ ui.label("Installation selected"); if ui.button("Clear").clicked(){if let Err(e)=arctic_core::launch::local_installation::clear(&self.dirs){self.toasts.push(crate::toasts::Kind::Error,"Import installation",e.to_string());}} }
+            });
+            if instance.is_default() && let Some(source)=source && let ManifestState::Ready(manifest)=&self.manifest {
+                let available=arctic_core::launch::local_installation::candidate_versions(&source,manifest);
+                if !available.is_empty() {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label("Versions found:");
+                        for id in available.iter().take(8) {
+                            if ui.selectable_label(self.settings.last_version.as_ref()==Some(id),id).clicked(){self.settings.last_version=Some(id.clone());}
+                        }
+                    });
+                } else {
+                    ui.label(RichText::new("No matching versions found. Check your selected folder.").small().color(p.muted));
+                }
+            }
+            ui.label(RichText::new("Game files are checked before copying. For a different Java runtime, use instance settings.").small().color(p.muted));
+        }
         self.other_runs(ui);
         self.worlds_section(ui);
         self.servers_section(ui);

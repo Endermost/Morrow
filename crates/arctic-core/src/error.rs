@@ -72,7 +72,7 @@ pub enum Error {
         "No internet connection, and this version isn't downloaded yet. Connect to the internet once to download it; after that it launches offline."
     )]
     NeedsInternet,
-    #[error("Offline profiles can launch only a legitimate, already installed Minecraft game. Install the owned game using an authorized launcher and import its local files into Morrow; missing game files are not downloaded with an offline profile.")]
+    #[error("This version needs local game files. Launch the Minecraft version you own once in your authorized launcher, then choose Locate my owned game on the Play page. If Java is missing, set its location in instance settings. Offline profiles do not download missing game files.")]
     LocalGameRequired,
 
     #[error("offline accounts have no session to refresh")]

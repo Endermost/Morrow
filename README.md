@@ -2,7 +2,7 @@
 
 Your worlds. Your way.
 
-Morrow is a native Minecraft launcher focused on local control, a modern interface, instances, mod discovery and personalization. Alpha 0.1.0-alpha.1 is a Windows x64 release candidate. Online account services are not included in the initial alpha. Username-only local profiles require an existing legitimate, owned-game installation; missing game files are never fetched by a username-only launch. Mod management and LAN/offline play from local files remain available.
+Morrow is a native Minecraft launcher focused on local control, a modern interface, instances, mod discovery and personalization. Alpha 0.1.0-alpha.2 is a Windows x64 alpha. On the Play page, choose Locate my owned game (or Use my installed Minecraft if the official folder is detected); then choose an existing owned version. Morrow verifies and copies local game files. An existing compatible Java runtime is required. New game acquisition still requires ownership and an authorized launcher; Microsoft sign-in is pending. Online account services are not included in the initial alpha. Username-only local profiles require an existing legitimate, owned-game installation; missing game files are never fetched by a username-only launch. Mod management and LAN/offline play from local files remain available.
 
 - Website: https://morrow.endermost.space
 - Source: https://github.com/Endermost/Morrow

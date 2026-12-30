@@ -737,8 +737,8 @@ impl Tasks {
         // A quick check before anything waits on the network: offline, the saved login and
         // files are used as they are. Only this launch's requests are affected, until it is
         // prepared.
-        let offline = if account.is_microsoft(){arctic_core::net::offline::OfflineLaunch::begin(&self.dirs)}else{arctic_core::net::offline::OfflineLaunch::cached_only()};
-        if offline.is_offline() {
+        let offline = account.is_microsoft().then(||arctic_core::net::offline::OfflineLaunch::begin(&self.dirs));
+        if offline.as_ref().is_none_or(|guard| guard.is_offline()) {
             progress(ProgressInfo::stage(t!("tasks.offline_using_saved_files")));
             self.send(Event::OfflineLaunch);
         } else if account.needs_refresh(now_secs()) {

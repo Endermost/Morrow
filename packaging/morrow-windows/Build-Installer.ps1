@@ -6,7 +6,7 @@ $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 if(!$SourceRoot){$SourceRoot='D:\Morrow\Source'}
 $srcRoot=(Resolve-Path -LiteralPath $SourceRoot).Path
-$version='0.1.0-alpha.1'
+$version='0.1.0-alpha.2'
 $launch=(Resolve-Path -LiteralPath $Launcher).Path
 if(!$FixtureOnly){
   $metadata=(Get-Item -LiteralPath $launch).VersionInfo
