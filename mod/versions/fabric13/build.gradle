@@ -1,0 +1,12 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+	id 'legacy-looming' version "${loom_version}" apply false
+}
+
+apply from: '../fabric/common.gradle'
+
+// Always compile everything: an incremental compile gives different class files for the same sources
+// (see versions/legacy/build.gradle), and the pack check compares them byte for byte.
+tasks.withType(JavaCompile).configureEach {
+	it.options.incremental = false
+}

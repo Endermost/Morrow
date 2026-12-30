@@ -1,0 +1,1 @@
+Original Morrow local-only cosmetic models, flat color textures and animation keyframes. Distributed under the project GPL-3.0-or-later license. No upstream server catalog assets included.
