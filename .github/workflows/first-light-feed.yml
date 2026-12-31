@@ -1,0 +1,27 @@
+name: First Light public feed check
+on:
+  push:
+    branches: [qa/first-light-feed-read]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Verify current Morrow public feed signature and reject replay
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = $env:GITHUB_SHA
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE) {throw 'Missing sources'}
+          rustup toolchain install 1.95.0 --profile minimal
+          if($LASTEXITCODE){throw 'Toolchain'}
+          $env:RUSTUP_TOOLCHAIN='1.95.0'
+          cargo run --locked -p morrow-updater --example read_public_feed
+          if($LASTEXITCODE){throw 'Signed feed check failed'}
