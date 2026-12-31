@@ -1,0 +1,286 @@
+name: First Light native upgrade and local cosmetics validation
+on:
+  push:
+    branches: [qa/first-light-pack-250b4fd0]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 70
+    steps:
+      - name: Test actual setup and offline signed upgrade on a disposable Windows VM
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = '250b4fd08ceda443508cec6ba37c4ab0c45b3f20'
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE -or $env:ARCTIC_MSA_CLIENT_ID) {throw 'Invalid environment'}
+          if ((Get-FileHash mod/dist/arctic-client.pack).Hash -ne 'b0cab5ee8557772ea0f5d94b4f1d84363ca0db1c0595f01ca7b3768b78e99c73'){throw 'Wrong local appearance pack'}
+          $root = (Get-Location).Path
+          $dir = "$root\packaging\morrow-windows"
+          $env:CARGO_PROFILE_RELEASE_LTO='false'
+          $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='16'
+          $env:CARGO_PROFILE_RELEASE_OPT_LEVEL='2'
+          rustup toolchain install 1.95.0 --profile minimal
+          if ($LASTEXITCODE) {throw 'Rust toolchain unavailable'}
+          $env:RUSTUP_TOOLCHAIN='1.95.0'
+          cargo fetch --quiet --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) {throw 'Locked dependencies unavailable'}
+          & "$dir\Build-Pinned-Release.ps1" -SourceRoot $root -OutputDir "$env:RUNNER_TEMP"
+          $launch="$env:RUNNER_TEMP\Morrow-windows-x64.exe"
+          & "$dir\Build-Installer.ps1" -SourceRoot $root -Launcher $launch
+          if ($LASTEXITCODE) {throw 'Packaging failed'}
+          $setup="$dir\Morrow-Setup-0.1.0-alpha.3.exe"
+          foreach ($file in $launch,$setup,"$dir\Packaging\Uninstall.exe") {
+            $bytes=[IO.File]::ReadAllBytes($file)
+            $pe=[BitConverter]::ToInt32($bytes,60)
+            if ([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664) {throw 'Expected AMD64'}
+            $item=Get-Item $file
+            Write-Host "AMD64 $($item.Name) $($item.Length) $((Get-FileHash $file).Hash) $($item.VersionInfo.CompanyName)"
+          }
+          $oldSetup="$env:RUNNER_TEMP\Morrow-Setup-0.1.0-alpha.2.exe"
+          curl.exe -fsSL --retry 2 'https://github.com/Endermost/Morrow/releases/download/v0.1.0-alpha.2/Morrow-Setup-0.1.0-alpha.2.exe' -o $oldSetup
+          if($LASTEXITCODE -or (Get-FileHash $oldSetup).Hash -ne '83611122724017de55d4d64e8d49f9ddee17e930c191cb3acf824895a384fe53'){throw 'Incorrect previous installer'}
+          $archive="$env:RUNNER_TEMP\graphics.7z"
+          curl.exe -fsSL --retry 2 -o $archive 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z'
+          if($LASTEXITCODE -or (Get-FileHash $archive).Hash -ne '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1'){throw 'Incorrect Mesa archive'}
+          function Add-Driver($dest) {
+            7z e $archive "-o$dest" -y x64/opengl32.dll x64/libgallium_wgl.dll
+            if($LASTEXITCODE -or (Get-Item "$dest\opengl32.dll").Length -ne 139264 -or (Get-Item "$dest\libgallium_wgl.dll").Length -ne 61728256){throw 'Graphics driver failed'}
+          }
+          function Block-Launcher($image) {
+            $rule=New-NetFirewallRule -DisplayName "Morrow-Disposable-$([Guid]::NewGuid())" -Program $image -Direction Outbound -Action Block -Profile Any -Enabled True
+            $active=Get-NetFirewallRule -PolicyStore ActiveStore -Name $rule.Name
+            if(!$active -or $active.Action -ne 'Block' -or $active.Enabled -ne 'True' -or $active.Direction -ne 'Outbound' -or [Environment]::ExpandEnvironmentVariables(($active|Get-NetFirewallApplicationFilter).Program) -ne $image){throw 'Missing outbound block'}
+            if(Get-NetFirewallProfile | Where-Object Enabled -ne 'True'){Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True}
+            if(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object Enabled -ne 'True'){throw 'Firewall inactive'}
+            Write-Host 'PASS outbound blocked for disposable launcher'
+          }
+          function New-Data($path) {
+            $env:MORROW_DATA_DIR=$path
+            $d="$path\profiles\default"
+            New-Item -ItemType Directory "$d\instances\example" -Force | Out-Null
+            [IO.File]::WriteAllText("$path\profiles.json",'{"active":"default","profiles":[{"id":"default","name":"Test","color":[123,200,251],"created":1798671558}]}')
+            [IO.File]::WriteAllText("$d\settings.json",'{"auto_install_updates":false,"discord_presence":false,"tray":false,"intro":false,"crash_reports":"never"}')
+            [IO.File]::WriteAllText("$d\instances\example\sentinel.txt",'unchanged')
+          }
+          function Assert-Data($enabled) {
+            $d="$env:MORROW_DATA_DIR\profiles\default"
+            $prefs=Get-Content "$d\settings.json" -Raw|ConvertFrom-Json
+            if($prefs.auto_install_updates -ne $enabled -or $prefs.discord_presence -ne $false -or (Get-Content "$d\instances\example\sentinel.txt") -ne 'unchanged' -or (Get-Content "$env:MORROW_DATA_DIR\profiles.json" -Raw|ConvertFrom-Json).active -ne 'default'){throw 'Profile, setting or instance sentinel changed'}
+            Write-Host 'PASS profile, preferences and instance sentinel'
+          }
+          function Assert-Window($image){
+            for($i=0;$i -lt 45;$i++){
+              Start-Sleep 2
+              $app=Get-Process Morrow -ErrorAction SilentlyContinue | Where-Object Path -eq $image | Select-Object -First 1
+              if($app -and $app.MainWindowTitle -like 'Morrow*' -and $app.Responding){
+                Start-Sleep 7
+                $app.Refresh()
+                if(!$app.HasExited -and $app.Responding -and $app.MainWindowTitle -like 'Morrow*'){
+                  Write-Host "PASS responsive native window $($app.MainWindowTitle) $((Get-Item $image).VersionInfo.ProductVersion)"
+                  return
+                }
+              }
+            }
+            throw 'Missing responsive native Morrow window'
+          }
+          function Stop-TestApp($image){
+            Get-Process Morrow -ErrorAction SilentlyContinue | Where-Object Path -eq $image | ForEach-Object {
+              if(!$_.CloseMainWindow() -or !$_.WaitForExit(6000)){Stop-Process -Id $_.Id -Force}
+            }
+            Start-Sleep 2
+          }
+
+          $driverSource=@'
+          using System;
+          using System.Windows.Forms;
+          using System.Reflection;
+          using System.Runtime.InteropServices;
+          public class SetupTest {
+            [STAThread] public static void Main(string[] args){Exercise(args[0]);}
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent, int id);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr handle, uint msg, IntPtr w, IntPtr l);
+            public static void Exercise(string file){
+              var app=Assembly.LoadFile(file);
+              var t=new Timer{Interval=350};
+              int clicks=0,tries=0;
+              t.Tick+=(a,b)=>{
+                if(++tries>80)Environment.Exit(12);
+                if(Application.OpenForms.Count!=1)return;
+                var form=Application.OpenForms[0];
+                if(form.Text!="Morrow by Endermost - Setup")return;
+                foreach(Control control in form.Controls){
+                  var button=control as Button;
+                  if(button!=null && button.Enabled && button.Visible && button.Text==(clicks==0?"Install Morrow":"Finish")){
+                    Console.WriteLine("QA clicking "+button.Text);
+                    clicks++;
+                    button.PerformClick();
+                    return;
+                  }
+                }
+              };
+              Application.Idle+=(sender,args)=>{if(!t.Enabled)t.Start();};
+              app.EntryPoint.Invoke(null,new object[]{new string[0]});
+              t.Stop();
+              if(clicks!=2)throw new Exception("Setup flow incomplete");
+            }
+          }
+          '@
+          $driver="$env:RUNNER_TEMP\DialogDriver.exe"
+          $source="$env:RUNNER_TEMP\DialogDriver.cs"
+          [IO.File]::WriteAllText($source,$driverSource)
+          & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /platform:x64 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/out:$driver" $source
+          if($LASTEXITCODE){throw 'Setup driver failed'}
+          $folder="$env:LOCALAPPDATA\Programs\Morrow"
+          $exe="$folder\Morrow.exe"
+          $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Morrow'
+          $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'Morrow.lnk'
+          if((Test-Path $folder) -or (Test-Path $link) -or (Test-Path $reg)){throw 'Expected pristine Windows VM'}
+          function Install-QA($package,$digest,$version){
+            & $driver $package
+            if($LASTEXITCODE -or (Get-FileHash $exe).Hash -ne $digest -or (Get-ItemProperty $reg).DisplayVersion -ne $version -or (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -ne $exe){throw 'Installed image or registration mismatch'}
+            Write-Host "PASS $version installed image, HKCU and Start link"
+          }
+          function Set-FixtureOwner($path){
+            $acl=Get-Acl -LiteralPath $path
+            $user=[Security.Principal.WindowsIdentity]::GetCurrent().User
+            if(!$acl.GetOwner([Security.Principal.SecurityIdentifier]).Equals($user)){
+              Write-Host 'Model normal per-user install on elevated disposable runner'
+              $acl.SetOwner($user)
+              Set-Acl -LiteralPath $path -AclObject $acl
+            }
+          }
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class ConfirmRemoval {
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent,int id);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr handle,uint msg,IntPtr w,IntPtr l);
+          }
+          '@
+          function Remove-QA {
+            $u=Start-Process "$folder\Uninstall.exe" -PassThru
+            for($i=0;$i -lt 40;$i++){
+              Start-Sleep -Milliseconds 250
+              $u.Refresh()
+              if(!$u.MainWindowHandle.ToInt64()){continue}
+              $button=[ConfirmRemoval]::GetDlgItem($u.MainWindowHandle,6)
+              if($button.ToInt64() -and [ConfirmRemoval]::PostMessage($button,245,[IntPtr]::Zero,[IntPtr]::Zero)){break}
+            }
+            Start-Sleep 7
+            if((Test-Path $exe) -or (Test-Path $link) -or (Test-Path $reg) -or (Get-Content "$folder\user-test.txt") -ne 'keep me'){throw 'Uninstall verification failed'}
+            Write-Host 'PASS GUI uninstall, HKCU cleanup, unrelated file preserved'
+          }
+          $failures=@()
+          New-Data "$env:RUNNER_TEMP\ordinary-data"
+          $hash=(Get-FileHash $launch).Hash
+          try {
+          Install-QA $oldSetup '897bb0f6adb0d1ba472a8e80b5dd2cf77fa629e9dbd51dd1a40a06ef225bc2b9' '0.1.0-alpha.2'
+          Set-FixtureOwner $folder
+          Set-Content "$folder\user-test.txt" 'keep me'
+          try {
+            Add-Driver $folder
+            Block-Launcher $exe
+            try {
+              Start-Process $link -WorkingDirectory $folder
+              Assert-Window $exe
+            } catch {Write-Host $_.Exception.Message; $failures+='alpha.2 startup'} finally {Stop-TestApp $exe}
+            Assert-Data $false
+            $settingsHash=(Get-FileHash "$env:MORROW_DATA_DIR\profiles\default\settings.json").Hash
+            Install-QA $setup $hash '0.1.0-alpha.3'
+            if((Get-FileHash "$env:MORROW_DATA_DIR\profiles\default\settings.json").Hash -ne $settingsHash){throw 'Setup modified settings'}
+            Assert-Data $false
+            try {
+              Start-Process $link -WorkingDirectory $folder
+              Assert-Window $exe
+            } catch {Write-Host $_.Exception.Message; $failures+='candidate startup'} finally {Stop-TestApp $exe}
+            Assert-Data $false
+          } catch {Write-Host $_.Exception.Message; $failures+='installer exercise'} finally {
+            Remove-QA
+            Assert-Data $false
+          }
+
+          } catch {Write-Host $_.Exception.Message; $failures+='production GUI test'}
+          $old='fcf6e472fed02ebfcbb802af62babfd694bb5f4d'
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $old
+          if($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $old){throw 'Unexpected previous source'}
+          $prior=Join-Path $env:RUNNER_TEMP 'previous-source'
+          git worktree add -q --detach $prior $old
+          if($LASTEXITCODE){throw 'Cannot check out alpha.2 source'}
+          $env:CARGO_TARGET_DIR="$root\target"
+          $release="$root\target\x86_64-pc-windows-msvc\release"
+          $base='D:\Morrow\ReleaseInstaller\QA'
+          New-Item -ItemType Directory -Path $base -Force | Out-Null
+          Remove-Item Env:MORROW_UPDATE_REPO,Env:MORROW_UPDATE_CHANNEL,Env:MORROW_UPDATE_PUBLIC_KEY_HEX -ErrorAction SilentlyContinue
+          $env:MORROW_FIXTURE_VERSION='0.1.0-alpha.3'
+          cargo build --offline --locked --release --target x86_64-pc-windows-msvc -p arctic-app --features morrow-update-fixture
+          if($LASTEXITCODE){throw 'Candidate QA build failed'}
+          Copy-Item "$release\arctic-launcher.exe" "$base\new.exe"
+          cargo build --offline --locked --release --target x86_64-pc-windows-msvc -p morrow-updater --example fixture_feed --features qa-fixture
+          if($LASTEXITCODE){throw 'Fixture tool build failed'}
+          $feed="$release\examples\fixture_feed.exe"
+          $env:MORROW_FIXTURE_VERSION='0.1.0-alpha.2'
+          Push-Location $prior
+          try {
+            cargo build --offline --locked --release --target x86_64-pc-windows-msvc -p arctic-app --features morrow-update-fixture
+            if($LASTEXITCODE){throw 'Previous QA build failed'}
+            Copy-Item "$release\morrow.exe" "$base\old.exe"
+          } finally {Pop-Location}
+          foreach($file in "$base\old.exe","$base\new.exe"){
+            if((Get-Item $file).VersionInfo.ProductName -ne 'Morrow QA Fixture'){throw 'Non-fixture image'}
+          }
+          & "$dir\Build-Installer.ps1" -SourceRoot $root -Launcher "$base\old.exe" -FixtureOnly
+          if($LASTEXITCODE){throw 'Fixture installation failed'}
+          $lines=& "$dir\FixturePackaging\FixtureQA.exe" --install-fixture
+          if($LASTEXITCODE){throw 'Fixture extraction failed'}
+          $local=($lines | Where-Object {$_ -like 'Fixture: *'} | Select-Object -Last 1).Substring(9)
+          if(!$local.StartsWith("$base\")){throw 'Outside disposable QA'}
+          $inst="$local\Programs\Morrow"
+          $img="$inst\Morrow.exe"
+          Set-FixtureOwner $inst
+          Add-Driver $inst
+          Block-Launcher $img
+          $env:LOCALAPPDATA=$local
+          New-Data "$local\Data"
+          $settings="$local\Data\profiles\default\settings.json"
+          & $feed $inst "$base\new.exe" '0.1.0-alpha.3' 3
+          if($LASTEXITCODE){throw 'Cannot create signed offline fixture'}
+          try {
+            Start-Process $img
+            Assert-Window $img
+            if((Get-FileHash $img).Hash -ne (Get-FileHash "$base\old.exe").Hash){throw 'Opt out ignored'}
+            Assert-Data $false
+            Write-Host 'PASS real alpha.2 QA opt out'
+          } finally {Stop-TestApp $img}
+          $prefs=Get-Content $settings -Raw|ConvertFrom-Json
+          $prefs.auto_install_updates=$true
+          [IO.File]::WriteAllText($settings,($prefs|ConvertTo-Json -Depth 80 -Compress))
+          function Test-Handoff($rollback){
+            $p=Start-Process $img -PassThru
+            if(!$p.WaitForExit(35000) -or $p.ExitCode -ne 0){throw 'Original launcher did not hand off'}
+            if($rollback){
+              for($i=0;$i -lt 55 -and !(Test-Path "$inst\.morrow-update-failed-sequence");$i++){Start-Sleep 2}
+              if((Get-Content "$inst\.morrow-update-failed-sequence") -ne '4'){throw 'Unhealthy fixture not quarantined'}
+            }
+            Assert-Window $img
+            if((Get-FileHash $img).Hash -ne (Get-FileHash "$base\new.exe").Hash -or (Get-Content "$inst\.morrow-update-state.json" -Raw|ConvertFrom-Json).sequence -ne 3){throw 'Update state mismatch'}
+            Assert-Data $true
+          }
+          try {
+            Test-Handoff $false
+            Write-Host 'PASS real signed fixture alpha.2 to alpha.3 through UI health'
+          } finally {Stop-TestApp $img}
+          # Deliberately incorrect health version on a test-only old image. Never use a production signing key.
+          & $feed $inst "$base\old.exe" '0.1.0-alpha.4' 4
+          if($LASTEXITCODE){throw 'Negative fixture failed'}
+          try {
+            Test-Handoff $true
+            Write-Host 'PASS real rollback to alpha.3 on health version mismatch'
+          } finally {Stop-TestApp $img}
+          if($failures.Count){throw ($failures -join ', ')}
