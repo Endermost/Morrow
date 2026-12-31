@@ -40,8 +40,25 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(&ico.to_string_lossy());
-    res.set("ProductName", "Arctic Launcher");
-    res.set("FileDescription", "Arctic Launcher");
+    res.set("ProductName", "Morrow");
+    res.set("FileDescription", "Morrow by Endermost");
+    res.set("CompanyName", "Endermost");
+    res.set("OriginalFilename", "Morrow.exe");
+    let version = env!("CARGO_PKG_VERSION");
+    let major: u16 = env!("CARGO_PKG_VERSION_MAJOR").parse().unwrap();
+    let minor: u16 = env!("CARGO_PKG_VERSION_MINOR").parse().unwrap();
+    let patch: u16 = env!("CARGO_PKG_VERSION_PATCH").parse().unwrap();
+    let revision: u16 = version
+        .split_once("-alpha.")
+        .and_then(|(_, n)| n.parse().ok())
+        .unwrap_or(u16::MAX);
+    let numeric = [major, minor, patch, revision]
+        .into_iter()
+        .fold(0_u64, |v, part| (v << 16) | u64::from(part));
+    res.set_version_info(winresource::VersionInfo::FILEVERSION, numeric);
+    res.set_version_info(winresource::VersionInfo::PRODUCTVERSION, numeric);
+    res.set("ProductVersion", version);
+    res.set("FileVersion", version);
     res.set("LegalCopyright", "GPL-3.0-or-later");
     // A missing or broken resource compiler used to only warn, which silently
     // shipped icon-less exes. Fail the build instead; ARCTIC_ALLOW_NO_ICON=1

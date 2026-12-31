@@ -155,7 +155,7 @@ static class Setup
         if(File.Exists(Launcher)) {
             var existing=FileVersionInfo.GetVersionInfo(Launcher);
             var version=new Version(existing.FileMajorPart,existing.FileMinorPart,existing.FileBuildPart,existing.FilePrivatePart);
-            if(version>new Version(0,1,0,2))throw new IOException("A newer Morrow version is already installed.");
+            if(version>new Version(0,1,0,3))throw new IOException("A newer Morrow version is already installed.");
         }
         string stage=Path.Combine(Root,".setup-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
