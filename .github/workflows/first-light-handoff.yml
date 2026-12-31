@@ -1,0 +1,79 @@
+name: First Light signed update handoff
+on:
+  push:
+    branches: [qa/first-light-update-handoff]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Test signed update fixtures without publishing artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = $env:GITHUB_SHA
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE) {throw 'Missing sources'}
+          rustup toolchain install 1.95.0 --profile minimal
+          if($LASTEXITCODE){throw 'Toolchain'}
+          $env:RUSTUP_TOOLCHAIN='1.95.0'
+          cargo test --locked -p morrow-updater
+          if($LASTEXITCODE){throw 'Updater tests failed'}
+          $base='D:\Morrow\ReleaseInstaller\QA'
+          New-Item -ItemType Directory -Force $base | Out-Null
+          function Build-TestLauncher($version,$out) {
+            $env:MORROW_FIXTURE_VERSION=$version
+            cargo build --offline --locked -p morrow-updater --features morrow-update-fixture --examples
+            if($LASTEXITCODE){throw "Failed $version"}
+            Copy-Item target\debug\examples\helper_fixture.exe "$base\$out.exe"
+          }
+          Build-TestLauncher '0.1.0-alpha.2' old
+          Build-TestLauncher '0.1.0-alpha.3' good
+          $env:QA_FAIL_HEALTH='1'
+          Build-TestLauncher '0.1.0-alpha.4' bad
+          $dir="$pwd\packaging\morrow-windows"
+          & "$dir\Build-Installer.ps1" -SourceRoot $pwd.Path -Launcher "$base\old.exe" -FixtureOnly
+          if($LASTEXITCODE){throw 'Setup QA failed'}
+          $lines=& "$dir\FixturePackaging\FixtureQA.exe" --install-fixture
+          if($LASTEXITCODE){throw 'Install failed'}
+          $local=($lines | Where-Object {$_ -like 'Fixture: *'} | Select-Object -Last 1).Substring(9)
+          if(!$local.StartsWith("$base\")){throw 'Outside QA'}
+          $root="$local\Programs\Morrow"
+          $exe="$root\Morrow.exe"
+          $env:LOCALAPPDATA=$local
+          $env:MORROW_DATA_DIR="$local\Data"
+          New-Item -ItemType Directory "$local\Data\instances\test" -Force | Out-Null
+          Set-Content "$local\Data\instances\test\sentinel.txt" 'keep'
+          Set-Content "$local\Data\settings.json" '{"example":true}'
+          function Assert-Image($name){
+            if((Get-FileHash $exe).Hash -ne (Get-FileHash "$base\$name.exe").Hash){throw "Wrong installed image, expected $name"}
+            if((Get-Content "$local\Data\instances\test\sentinel.txt") -ne 'keep' -or (Get-Content "$local\Data\settings.json") -ne '{"example":true}'){throw 'Data changed'}
+          }
+          function Invoke-Entry {
+            $p=Start-Process $exe -PassThru
+            if(!$p.WaitForExit(30000) -or $p.ExitCode -ne 0){throw "Startup failed $($p.ExitCode)"}
+            Start-Sleep 8
+          }
+          & target\debug\examples\fixture_feed.exe $root "$base\good.exe" '0.1.0-alpha.3' 3
+          if($LASTEXITCODE){throw 'Feed failed'}
+          $env:QA_OPT_OUT='1'
+          Invoke-Entry
+          Assert-Image old
+          Write-Host 'PASS opt out preserved alpha.2'
+          Remove-Item Env:QA_OPT_OUT
+          Invoke-Entry
+          Assert-Image good
+          if((Get-Content "$root\.morrow-update-state.json" -Raw|ConvertFrom-Json).sequence -ne 3){throw 'State missing'}
+          Write-Host 'PASS signed alpha.2 to alpha.3 handoff'
+          & target\debug\examples\fixture_feed.exe $root "$base\bad.exe" '0.1.0-alpha.4' 4
+          if($LASTEXITCODE){throw 'Feed failed'}
+          Invoke-Entry
+          Assert-Image good
+          if((Get-Content "$root\.morrow-update-failed-sequence") -ne '4'){throw 'Quarantine failed'}
+          Write-Host 'PASS unhealthy alpha.4 rolled back to alpha.3 and preserved fixtures'

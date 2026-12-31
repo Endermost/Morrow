@@ -3568,6 +3568,7 @@ name = "morrow-updater"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "log",
  "ring",
  "semver",
  "serde",

@@ -22,3 +22,8 @@ features = ["platform-verifier"]
 
 [features]
 qa-fixture = []
+morrow-signed-updates = []
+morrow-update-fixture = ["morrow-signed-updates", "qa-fixture"]
+
+[dev-dependencies]
+log = "0.4.34"
