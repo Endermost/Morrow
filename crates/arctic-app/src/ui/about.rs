@@ -1,4 +1,3 @@
-use arctic_core::update::GITHUB_REPO;
 use arctic_core::{APP_NAME, APP_VERSION};
 use eframe::egui::{self, RichText, Sense, vec2};
 
@@ -12,9 +11,9 @@ pub(super) const WEBSITE: &str = "https://arcticlauncher.com";
 /// The exact sentence Mojang asks for; not translated.
 const MOJANG_DISCLAIMER: &str =
     "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."; // i18n-ignore
-const FEATURES_URL: &str = "https://arcticlauncher.com/features";
+const PROJECT: &str = "https://github.com/Endermost/Morrow";
 pub(crate) const DISCORD: &str = "https://discord.arcticlauncher.com";
-const SUPPORT_EMAIL: &str = "support@arcticlauncher.com";
+const ISSUES: &str = "https://github.com/Endermost/Morrow/issues";
 
 impl ArcticApp {
     pub(crate) fn about_tab(&mut self, ui: &mut egui::Ui) {
@@ -35,7 +34,11 @@ impl ArcticApp {
                             .strong()
                             .color(p.text),
                     );
-                    ui.label(RichText::new(APP_NAME).small().color(p.muted));
+                    ui.label(
+                        RichText::new(format!("Independent fork of {APP_NAME}"))
+                            .small()
+                            .color(p.muted),
+                    );
                     ui.label(
                         RichText::new(tf!("nav.version", APP_VERSION = APP_VERSION)).color(p.muted),
                     );
@@ -59,15 +62,10 @@ impl ArcticApp {
             ui.add_space(8.0);
             ui.label(t!("nav.a_lightweight_open_source_minecraft_launcher"));
             ui.add_space(8.0);
-            ui.label(
-                RichText::new(t!("nav.need_help_or_want_to_hear_about_updates")).color(p.muted),
-            );
-            ui.add_space(8.0);
             crate::widgets::row(ui, |ui| {
-                if widgets::button(ui, p, Some(Icon::External), "arcticlauncher.com", false)
-                    .clicked()
-                {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(WEBSITE));
+                if widgets::button(ui, p, Some(Icon::External), "Endermost", false).clicked() {
+                    ui.ctx()
+                        .open_url(egui::OpenUrl::new_tab("https://github.com/Endermost"));
                 }
                 if widgets::button(
                     ui,
@@ -78,20 +76,12 @@ impl ArcticApp {
                 )
                 .clicked()
                 {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(format!(
-                        "https://github.com/{GITHUB_REPO}"
-                    )));
-                }
-                if widgets::button(ui, p, Some(Icon::Friends), "Discord", false).clicked() {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(DISCORD));
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(PROJECT));
                 }
                 if widgets::button(ui, p, Some(Icon::Star), t!("nav.star_us_on_github"), false)
-                    .on_hover_text(t!("nav.a_star_helps_other_players_find_arctic"))
                     .clicked()
                 {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(format!(
-                        "https://github.com/{GITHUB_REPO}"
-                    )));
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(PROJECT));
                 }
                 let suggest = t!("nav.suggest_a_feature_or_report_a_bug");
                 let unread = self.reports.unread();
@@ -103,29 +93,24 @@ impl ArcticApp {
                 if widgets::button(ui, p, Some(Icon::Plus), &label, true).clicked() {
                     self.open_suggest();
                 }
-                if widgets::button(ui, p, Some(Icon::External), t!("nav.email_support"), false)
-                    .on_hover_text(SUPPORT_EMAIL)
-                    .clicked()
-                {
-                    ui.ctx()
-                        .open_url(egui::OpenUrl::new_tab(format!("mailto:{SUPPORT_EMAIL}")));
+                if widgets::button(ui, p, Some(Icon::External), "Morrow issues", false).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(ISSUES));
                 }
             });
             crate::widgets::row(ui, |ui| {
-                if widgets::button(
-                    ui,
-                    p,
-                    Some(Icon::External),
-                    t!("nav.see_all_features"),
-                    false,
-                )
-                .clicked()
-                {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(FEATURES_URL));
+                if widgets::button(ui, p, Some(Icon::External), "Project README", false).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(format!(
+                        "{PROJECT}/blob/main/README.md"
+                    )));
                 }
             });
-            ui.add_space(6.0);
-            self.sponsor_credit(ui);
+            if self.settings.show_sponsor {
+                ui.label(
+                    RichText::new("Flash Hosting supports the upstream Arctic Launcher project.")
+                        .small()
+                        .color(p.muted),
+                );
+            }
             ui.add_space(8.0);
             ui.label(
                 RichText::new(t!("nav.licensed_under_the_gnu_general_public"))

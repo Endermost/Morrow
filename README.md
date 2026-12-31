@@ -1,92 +1,24 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="112" alt="Arctic Launcher">
+  <img src="crates/arctic-app/assets/morrow/morrow-symbol-dark.png" width="112" alt="Morrow">
 </p>
 
-<h1 align="center">Arctic Launcher</h1>
+<h1 align="center">Morrow by Endermost · First Light</h1>
 
-<p align="center">
-  A Minecraft launcher with the Arctic Client built in.<br>
-  The launcher runs every release, with mod loaders, mods, modpacks, accounts, servers and friends.<br>
-  The client adds 129 built-in mods, including 53 HUD widgets (52 on 1.8.9), plus Polarium, replays, cosmetics and voice.
-</p>
+Morrow is an independent fork of Arctic Launcher v0.7.13 by brksfrb and contributors.
+The upstream project does not endorse this fork. This branch contains source for review.
+It does not publish an installer or change the project's release channel.
 
-<p align="center">
-  Arctic Client has no cheats and isn't related to other projects named Arctic.
-</p>
+[Endermost](https://github.com/Endermost) · [Morrow repository](https://github.com/Endermost/Morrow) · [Report an issue](https://github.com/Endermost/Morrow/issues) · [GPL-3.0-or-later](LICENSE)
 
-<p align="center">
-  <a href="https://github.com/brksfrb/arctic-launcher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/brksfrb/arctic-launcher?style=flat-square&color=38bdf8"></a>
-  <a href="https://github.com/brksfrb/arctic-launcher/actions/workflows/ci.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/brksfrb/arctic-launcher/ci.yml?branch=main&style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7dd3fc?style=flat-square"></a>
-  <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-0ea5e9?style=flat-square">
-</p>
-
-<p align="center">
-  <a href="https://github.com/brksfrb/arctic-launcher/releases/latest"><b>Download</b></a> ·
-  <a href="https://arcticlauncher.com">Website</a> ·
-  <a href="docs/cli.md">Command line</a> ·
-  <a href="https://arcticlauncher.com/support">Support</a>
-</p>
-
-<p align="center">
-  <a href="https://flashhosting.net">Supported by&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/flash-hosting-light.svg"><img src="docs/assets/flash-hosting-dark.svg" width="18" alt="Flash Hosting"></picture>&nbsp;<b>Flash Hosting</b></a>
-</p>
-
-<p align="center">
-  <img src="docs/assets/screenshot.webp" alt="Arctic Launcher" width="900">
-</p>
-
-## Why Arctic
-
-Arctic is the launcher and the Arctic Client together. Parallel downloads, and low CPU use while you play, are one part of it.
-
-Press Right Shift in game for the client menu. The client is on by default for Vanilla, and for Fabric and Quilt instances, from 1.7.10 through the current release (the builds are 1.7.10, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2, 1.14.4 and 1.15.2 onward; 1.7.10 has the same mods except the ones built on 1.8+ engine parts: 1.7 Animations, which 1.7.10 does natively, and Elytra). Forge has it on 1.8.9. Turn it off per instance, or pick pure vanilla during setup.
-
-## Install
-
-### Windows
-
-1. Download **`arctic-launcher-windows-x64.exe`** from the
-   [latest release](https://github.com/brksfrb/arctic-launcher/releases/latest).
-2. Run it. There is no installer; put it wherever you like.
-
-To check which source commit built your download, see [Verify a download](VERIFY.md).
-
-### macOS
-
-1. Download **`arctic-launcher-macos.zip`** from the
-   [latest release](https://github.com/brksfrb/arctic-launcher/releases/latest) and unzip it.
-2. Move **Arctic Launcher** to Applications and open it. It runs on Apple Silicon and Intel
-   Macs.
-
-### Linux
-
-For software-manager installation and updates, use the
-[official Arctic Flatpak](https://brksfrb.github.io/arctic-launcher/). Download the
-install file and open it with your software manager. Enable automatic updates there
-if you want updates installed automatically. This supports x86_64 Linux.
-
-For the standalone download:
-
-1. Download **`arctic-launcher-linux-x64`** from the
-   [latest release](https://github.com/brksfrb/arctic-launcher/releases/latest).
-2. Make it executable and run it:
-
-   ```sh
-   chmod +x arctic-launcher-linux-x64
-   ./arctic-launcher-linux-x64
-   ```
-
-Works on X11 and Wayland desktops with OpenGL.
-
-### Command line tool (optional)
-
-Grab `arctic-windows-x64.exe`, `arctic-macos` or `arctic-linux-x64` from the same release and put it on
-your `PATH` as `arctic`. See the [command line guide](docs/cli.md).
+First Light adds a new visual identity and a local skin and cape library. Choose
+**Cosmetics → Local** to save an appearance for this launcher profile. Open Cosmetics
+in the connected client to load it. Microsoft sign-in and local profiles remain available.
+This fork removes Arctic registration and sign-in prompts. Online features retain their
+existing account requirements.
 
 ## Getting started
 
-The first time you open Arctic, a short setup picks your theme, account, memory and
+The first time you open Morrow, a short setup picks your theme, account, memory and
 first instance. After that:
 
 1. On **Play**, pick a version or an instance. The picker shows which versions are
@@ -101,10 +33,10 @@ the logo.
 
 ### Launcher
 
-- **Every release.** Pick a version and press Play. Arctic downloads the game and the Java that version needs.
+- **Every release.** Pick a version and press Play. The launcher downloads the game and the Java that version needs.
 - **Mod loaders, mods and modpacks.** Fabric, Quilt, NeoForge and Forge instances. Search Modrinth and install mods with their dependencies, or install a modpack. Each instance keeps its own version, mods, worlds and Java settings. Move an instance to another Minecraft version and its mods come along (updated where Modrinth has a build, switched off where it does not).
 - **Clashes before you play.** The same mod twice, a mod that breaks another, a missing or too-old requirement, a mod made for another version. Fix each in one click, or play anyway.
-- **Import.** Arctic finds the Minecraft Launcher, Prism, PolyMC, MultiMC, the Modrinth App, ATLauncher, GDLauncher (current and old), TLauncher, SKlauncher, Lunar, Badlion, Feather, LabyMod, Fast Client and Silent Client, and copies instances, worlds, servers and settings. The originals stay. Import one world from a folder or a .zip, and back worlds up.
+- **Import.** The launcher finds the Minecraft Launcher, Prism, PolyMC, MultiMC, the Modrinth App, ATLauncher, GDLauncher (current and old), TLauncher, SKlauncher, Lunar, Badlion, Feather, LabyMod, Fast Client and Silent Client, and copies instances, worlds, servers and settings. The originals stay. Import one world from a folder or a .zip, and back worlds up.
 - **Servers.** The multiplayer screen on every version: drag to reorder, icons, MOTD, players and ping, LAN worlds, and Discover servers (a public list). Reconnect in one click, or turn on Auto Reconnect.
 - **Bedrock Edition** on Windows, Release and Preview. Switch version (GDK builds from 1.21.120 on, and older UWP builds), import and export worlds (`.mcworld`), packs and add-ons (`.mcpack`, `.mcaddon`), back worlds up, and keep a server list with player counts and ping.
 - **Accounts.** Microsoft sign-in in the browser or with a short code, or an offline account (any name) for singleplayer, LAN and offline-mode servers. Several accounts, switched in one click. Sign-ins stay on the PC, encrypted for that user, and go only to Microsoft and Mojang. Servers that check accounts still need a Microsoft account that owns Minecraft: Java Edition.
@@ -177,7 +109,7 @@ The client keeps a rolling window of the game (30 seconds by default, up to 120)
 
 Skins from your library, or a copy of a player's skin by name. Capes from the shared list or your own image, including animated capes (those can be pinned to one frame). A 3D preview. Microsoft accounts can also change the skin Minecraft itself shows.
 
-3D cosmetics, one per slot: Head, Face, Back, Shoulders, Arms, Body. You can nudge a face cosmetic and mirror a shoulder one. Emotes play from a wheel in game. Other Arctic players see the skin, cape, cosmetics and emote. Offline accounts get them too.
+3D cosmetics, one per slot: Head, Face, Back, Shoulders, Arms, Body. You can nudge a face cosmetic and mirror a shoulder one. Emotes play from a wheel in game. Only online selections can be shared with other players. Local overrides stay on your device.
 
 The skin gallery is skins other players shared. Search by name or creator, wear one, or share one from your library.
 
@@ -214,14 +146,14 @@ that PC can read them (a copied file is useless elsewhere). They are sent only t
 Mojang to sign you in. Arctic's own service for looks never receives your password or
 tokens: it checks who you are the same way a Minecraft server does.
 
-**What does Arctic connect to?**
+**What does Morrow connect to?**
 Mojang and Microsoft for the game and sign-in, Modrinth and the Fabric, Quilt, NeoForge
 and Forge servers for mods and loaders, GitHub for updates, and the Arctic looks service,
-which shares the skin and cape you picked with other Arctic players. Play together connects you directly to your friend, using a public
+which shares your online skin and cape selections with other Arctic players. Play together connects you directly to your friend, using a public
 relay only to set that up or when a direct link fails.
 
 **Does it need Java?**
-No. Arctic downloads the official Java runtime each Minecraft version needs and keeps it
+No. The launcher downloads the official Java runtime each Minecraft version needs and keeps it
 up to date.
 
 **Mods?**
@@ -232,33 +164,19 @@ Modrinth from there. You can also drop `.jar` files into the instance's `mods` f
 Yes, both of you need Arctic Launcher, the same Minecraft version and the same mods.
 
 **Is this an official Minecraft product?**
-No. Arctic Launcher is an independent project, not approved by or associated with Mojang
+No. Morrow is an independent project, not approved by or associated with Mojang
 or Microsoft.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
-
-<p align="center">
-  <img src="docs/assets/cosmetics.webp" alt="Skins, capes and cosmetics" width="900">
-</p>
 
 ## Building from source
 
 See [docs/building.md](docs/building.md). The architecture overview is in
 [docs/architecture.md](docs/architecture.md).
 
-Polarium, our mod for huge crowds of players (entities drawn on the GPU, their
-work spread across CPU cores), lives in its own repository:
-[brksfrb/polarium](https://github.com/brksfrb/polarium).
-
-## Supported by
-
-<a href="https://flashhosting.net"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/flash-hosting-light.svg"><img src="docs/assets/flash-hosting-dark.svg" width="56" alt="Flash Hosting" align="left"></picture></a>
-
-Arctic is supported by **[Flash Hosting](https://flashhosting.net)**: Minecraft servers that stay up
-24/7, priced by player slots, not gigabytes. Play together runs while you're online; Flash Hosting
-keeps your world up when you're not.
-
-<br clear="left">
+The upstream project credits Flash Hosting for its support. See the
+[third-party notices](THIRD_PARTY_NOTICES), [emote credits](NOTICE-EMOTES.md)
+and [Forge notices](mod/forge/NOTICE) for component attribution.
 
 ## License
 
