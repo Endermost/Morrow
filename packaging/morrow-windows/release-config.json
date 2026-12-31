@@ -1,0 +1,10 @@
+{
+  "product": "Morrow",
+  "version": "0.1.0-alpha.3",
+  "repo": "Endermost/Morrow",
+  "channel": "alpha",
+  "publicEd25519RawHex": "9640c91df0713abd46ec573d45f6414f5cb1a63dbbaeba7069490369b8a927bb",
+  "target": "x86_64-pc-windows-msvc",
+  "releaseProfile": {"lto": false, "codegenUnits": 16, "optLevel": 2},
+  "features": ["default", "morrow-signed-updates"]
+}
