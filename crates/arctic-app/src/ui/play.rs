@@ -221,7 +221,7 @@ impl ArcticApp {
                     // Not selectable, so a click anywhere opens the switcher.
                     ui.add(
                         egui::Label::new(
-                            RichText::new(&instance.name)
+                            RichText::new(widgets::instance_display_name(instance))
                                 .size(22.0)
                                 .strong()
                                 .color(p.text),
@@ -279,7 +279,7 @@ impl ArcticApp {
                     ui.painter().text(
                         rect.left_center() + vec2(46.0, -8.0),
                         Align2::LEFT_CENTER,
-                        &option.name,
+                        widgets::instance_display_name(option),
                         FontId::proportional(14.5),
                         p.text,
                     );

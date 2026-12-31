@@ -42,6 +42,17 @@ pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     Color32::from_rgb(mix(a.r(), b.r()), mix(a.g(), b.g()), mix(a.b(), b.b()))
 }
 
+/// A compact, square-pixel Morrow symbol for UI glyphs (8x7 grid).
+pub fn morrow_mark(painter: &Painter, center: Pos2, radius: f32, color: Color32) {
+    let scale = (radius * 2.0) / 8.0;
+    let origin = center - vec2(4.0 * scale, 3.5 * scale);
+    let rect = |x: f32, y: f32, w: f32, h: f32| Rect::from_min_size(origin + vec2(x*scale,y*scale),vec2(w*scale,h*scale));
+    for (x,y,w,h) in [(0.0,1.4,2.0,5.6),(2.0,2.8,1.0,2.2),(3.0,4.2,2.0,1.6),(5.0,2.8,1.0,2.2),(6.0,1.4,2.0,5.6)] {
+        painter.rect_filled(rect(x,y,w,h), 0.0, color);
+    }
+    painter.rect_filled(rect(3.0,0.0,2.0,2.0), 0.0, Color32::from_rgb(255,194,26));
+}
+
 /// Six-armed snowflake with two pairs of branches per arm.
 pub fn snowflake(painter: &Painter, center: Pos2, radius: f32, rotation: f32, color: Color32) {
     let stroke = Stroke::new((radius * 0.09).max(1.2), color);

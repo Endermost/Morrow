@@ -371,7 +371,7 @@ impl ArcticApp {
     ) -> Option<String> {
         let p = self.palette();
         let label = |target: &Instance| {
-            let prefix = format!("{} · {}", target.name, Self::instance_subtitle(target));
+            let prefix = format!("{} · {}", widgets::instance_display_name(target), Self::instance_subtitle(target));
             let Some(versions) = &picker.versions else {
                 return RichText::new(prefix);
             };

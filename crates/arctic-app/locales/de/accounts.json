@@ -91,7 +91,7 @@
   "accounts.sign_in": "Anmelden",
   "accounts.sign_in_timed_out": "Zeitlimit für die Anmeldung erreicht. Versuche es erneut.",
   "accounts.sign_in_to_your_arctic_account": "Bei deinem Arctic-Konto anmelden",
-  "accounts.sign_ins_stay_here": "Deine Anmeldungen bleiben verschlüsselt auf diesem PC. Arctic sieht dein Microsoft-Passwort nie.",
+  "accounts.sign_ins_stay_here": "Deine Anmeldungen bleiben verschlüsselt auf diesem PC. Morrow sieht dein Microsoft-Passwort nie.",
   "accounts.sign_out": "Abmelden",
   "accounts.sign_out_other_devices": "{n} andere(s) Gerät(e) abmelden",
   "accounts.signed_in_to": "Angemeldet bei {login}",

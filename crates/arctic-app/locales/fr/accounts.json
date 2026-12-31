@@ -91,7 +91,7 @@
   "accounts.sign_in": "Se connecter",
   "accounts.sign_in_timed_out": "Le délai de connexion a expiré. Réessaie.",
   "accounts.sign_in_to_your_arctic_account": "Connecte-toi à ton compte Arctic",
-  "accounts.sign_ins_stay_here": "Tes connexions restent sur ce PC, chiffrées. Arctic ne voit jamais ton mot de passe Microsoft.",
+  "accounts.sign_ins_stay_here": "Tes connexions restent sur ce PC, chiffrées. Morrow ne voit jamais ton mot de passe Microsoft.",
   "accounts.sign_out": "Se déconnecter",
   "accounts.sign_out_other_devices": "Déconnecter {n} autre(s) appareil(s)",
   "accounts.signed_in_to": "Connecté à {login}",

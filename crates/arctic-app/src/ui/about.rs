@@ -1,4 +1,4 @@
-use arctic_core::{APP_NAME, APP_VERSION};
+use arctic_core::APP_VERSION;
 use eframe::egui::{self, RichText, Sense, vec2};
 
 use crate::app::{ArcticApp, UpdateState};
@@ -7,13 +7,8 @@ use crate::art::{brand_mark, glow};
 use crate::theme;
 use crate::widgets;
 use crate::{t, tf};
-pub(super) const WEBSITE: &str = "https://arcticlauncher.com";
-/// The exact sentence Mojang asks for; not translated.
-const MOJANG_DISCLAIMER: &str =
-    "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."; // i18n-ignore
-const PROJECT: &str = "https://github.com/Endermost/Morrow";
+pub(super) const WEBSITE: &str = "https://morrow.endermost.space/";
 pub(crate) const DISCORD: &str = "https://discord.arcticlauncher.com";
-const ISSUES: &str = "https://github.com/Endermost/Morrow/issues";
 
 impl ArcticApp {
     pub(crate) fn about_tab(&mut self, ui: &mut egui::Ui) {
@@ -33,11 +28,6 @@ impl ArcticApp {
                             .size(24.0)
                             .strong()
                             .color(p.text),
-                    );
-                    ui.label(
-                        RichText::new(format!("Independent fork of {APP_NAME}"))
-                            .small()
-                            .color(p.muted),
                     );
                     ui.label(
                         RichText::new(tf!("nav.version", APP_VERSION = APP_VERSION)).color(p.muted),
@@ -61,64 +51,11 @@ impl ArcticApp {
             });
             ui.add_space(8.0);
             ui.label(t!("nav.a_lightweight_open_source_minecraft_launcher"));
-            ui.add_space(8.0);
-            crate::widgets::row(ui, |ui| {
-                if widgets::button(ui, p, Some(Icon::External), "Endermost", false).clicked() {
-                    ui.ctx()
-                        .open_url(egui::OpenUrl::new_tab("https://github.com/Endermost"));
-                }
-                if widgets::button(
-                    ui,
-                    p,
-                    Some(Icon::External),
-                    t!("nav.source_on_github"),
-                    false,
-                )
-                .clicked()
-                {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(PROJECT));
-                }
-                if widgets::button(ui, p, Some(Icon::Star), t!("nav.star_us_on_github"), false)
-                    .clicked()
-                {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(PROJECT));
-                }
-                let suggest = t!("nav.suggest_a_feature_or_report_a_bug");
-                let unread = self.reports.unread();
-                let label = if unread == 0 {
-                    suggest.to_owned()
-                } else {
-                    format!("{suggest} ({unread})")
-                };
-                if widgets::button(ui, p, Some(Icon::Plus), &label, true).clicked() {
-                    self.open_suggest();
-                }
-                if widgets::button(ui, p, Some(Icon::External), "Morrow issues", false).clicked() {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(ISSUES));
-                }
-            });
-            crate::widgets::row(ui, |ui| {
-                if widgets::button(ui, p, Some(Icon::External), "Project README", false).clicked() {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(format!(
-                        "{PROJECT}/blob/main/README.md"
-                    )));
-                }
-            });
-            if self.settings.show_sponsor {
-                ui.label(
-                    RichText::new("Flash Hosting supports the upstream Arctic Launcher project.")
-                        .small()
-                        .color(p.muted),
-                );
-            }
-            ui.add_space(8.0);
-            ui.label(
-                RichText::new(t!("nav.licensed_under_the_gnu_general_public"))
-                    .small()
-                    .color(p.muted),
+            ui.add_space(6.0);
+            ui.hyperlink_to(
+                RichText::new("Open source · GPL-3.0-or-later · Credits & legal").small(),
+                "https://morrow.endermost.space/credits.html",
             );
-            // Mojang's required wording, kept in English exactly as published.
-            ui.label(RichText::new(MOJANG_DISCLAIMER).small().color(p.muted));
         });
         ui.add_space(14.0);
         theme::card(p).show(ui, |ui| {

@@ -91,7 +91,7 @@
   "accounts.sign_in": "Mag-sign In",
   "accounts.sign_in_timed_out": "Nag-time out ang pag-sign in. Subukan ulit.",
   "accounts.sign_in_to_your_arctic_account": "Mag-sign in sa iyong Arctic account",
-  "accounts.sign_ins_stay_here": "Nananatili sa PC na ito ang mga sign-in mo, naka-encrypt. Hindi kailanman nakikita ng Arctic ang password mo sa Microsoft.",
+  "accounts.sign_ins_stay_here": "Nananatili sa PC na ito ang mga sign-in mo, naka-encrypt. Hindi kailanman nakikita ng Morrow ang password mo sa Microsoft.",
   "accounts.sign_out": "Mag-sign Out",
   "accounts.sign_out_other_devices": "I-sign out ang {n} iba pang device",
   "accounts.signed_in_to": "Naka-sign in sa {login}",

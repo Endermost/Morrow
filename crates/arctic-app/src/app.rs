@@ -95,14 +95,13 @@ pub enum Tab {
 impl Tab {
     /// In the order the sidebar lists them, in sections (see `SECTION_STARTS` in the sidebar): playing, you and
     /// your friends, what the games made, then the launcher itself.
-    pub const ALL: [Tab; 12] = [
+    pub const ALL: [Tab; 11] = [
         Tab::Play,
         Tab::Instances,
         Tab::Discover,
         Tab::Bedrock,
         Tab::Accounts,
         Tab::Skins,
-        Tab::Together,
         Tab::Screenshots,
         Tab::Logs,
         Tab::Stats,
@@ -436,7 +435,7 @@ impl ArcticApp {
             dirs,
             tasks,
             events: rx,
-            tab: startup.tab.unwrap_or(Tab::Play),
+            tab: startup.tab.filter(|tab| *tab != Tab::Together).unwrap_or(Tab::Play),
             tab_changed_at: 0.0,
             tab_history: Vec::new(),
             accounts: AccountStore::default(),
@@ -666,6 +665,8 @@ impl ArcticApp {
     }
 
     pub(crate) fn set_tab(&mut self, tab: Tab, now: f64) {
+        // The Friends UI is not exposed in Morrow; keep internal services intact.
+        if tab == Tab::Together { return; }
         if self.tab != tab {
             if self.tab == Tab::Discover {
                 self.inst.preview = None;

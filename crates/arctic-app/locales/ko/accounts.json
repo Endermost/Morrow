@@ -91,7 +91,7 @@
   "accounts.sign_in": "로그인",
   "accounts.sign_in_timed_out": "로그인 시간이 초과되었습니다. 다시 시도하세요.",
   "accounts.sign_in_to_your_arctic_account": "Arctic 계정에 로그인",
-  "accounts.sign_ins_stay_here": "로그인 정보는 이 PC에 암호화되어 보관됩니다. Arctic은 절대 Microsoft 비밀번호를 보지 않습니다.",
+  "accounts.sign_ins_stay_here": "로그인 정보는 이 PC에 암호화되어 보관됩니다. Morrow은 절대 Microsoft 비밀번호를 보지 않습니다.",
   "accounts.sign_out": "로그아웃",
   "accounts.sign_out_other_devices": "다른 기기 {n}대 로그아웃",
   "accounts.signed_in_to": "{login}에 로그인됨",

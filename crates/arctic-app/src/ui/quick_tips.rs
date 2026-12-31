@@ -46,8 +46,6 @@ const TIPS: &[(&str, Option<Target>)] = &[
     ("nav.tip.skin_gallery", Some(Target::Gallery)),
     ("nav.tip.face_items", Some(Target::Cosmetic("face"))),
     ("nav.tip.shoulder_pets", Some(Target::Cosmetic("shoulders"))),
-    ("nav.tip.play_together", Some(Target::Tab(Tab::Together))),
-    ("nav.tip.friends_join", Some(Target::Tab(Tab::Together))),
     (
         "nav.tip.replays",
         Some(Target::Instance(crate::ui::InstancePage::Replays)),
@@ -373,8 +371,6 @@ mod tests {
             ("nav.tip.skin_gallery", Some(Target::Gallery)),
             ("nav.tip.face_items", Some(Target::Cosmetic("face"))),
             ("nav.tip.shoulder_pets", Some(Target::Cosmetic("shoulders"))),
-            ("nav.tip.play_together", Some(Target::Tab(Tab::Together))),
-            ("nav.tip.friends_join", Some(Target::Tab(Tab::Together))),
             (
                 "nav.tip.replays",
                 Some(Target::Instance(crate::ui::InstancePage::Replays)),

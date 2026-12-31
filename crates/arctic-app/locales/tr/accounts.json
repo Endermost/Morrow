@@ -91,7 +91,7 @@
   "accounts.sign_in": "Oturum aç",
   "accounts.sign_in_timed_out": "Oturum açma zaman aşımına uğradı. Tekrar dene.",
   "accounts.sign_in_to_your_arctic_account": "Arctic hesabında oturum aç",
-  "accounts.sign_ins_stay_here": "Oturumların bu bilgisayarda, şifrelenmiş olarak kalır. Arctic, Microsoft parolanı asla görmez.",
+  "accounts.sign_ins_stay_here": "Oturumların bu bilgisayarda, şifrelenmiş olarak kalır. Morrow, Microsoft parolanı asla görmez.",
   "accounts.sign_out": "Oturumu kapat",
   "accounts.sign_out_other_devices": "Diğer {n} cihazda oturumu kapat",
   "accounts.signed_in_to": "{login} hesabında oturum açıldı",

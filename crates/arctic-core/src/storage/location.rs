@@ -89,7 +89,7 @@ impl RootSource {
     /// Which of these it is, for a log (no path).
     pub fn kind(&self) -> &'static str {
         match self {
-            Self::Env(_) => "set by ARCTIC_DATA_DIR",
+            Self::Env(_) => "set by launcher data directory environment",
             Self::Portable(_) => "portable",
             Self::Chosen(_) => "chosen in Settings",
             Self::ChosenMissing { .. } => {

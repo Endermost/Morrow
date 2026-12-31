@@ -7,10 +7,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
-const WINDOWS_LAUNCHER_SHORTCUT: &str = "Arctic Launcher.lnk"; // i18n-ignore
+const WINDOWS_LAUNCHER_SHORTCUT: &str = "Morrow.lnk"; // i18n-ignore
 #[cfg(all(unix, not(target_os = "macos")))]
 const LINUX_LAUNCHER_SHORTCUT: &str = "arctic-launcher.desktop";
-const LABEL_SUFFIX: &str = " - Arctic"; // i18n-ignore
+const LABEL_SUFFIX: &str = " - Morrow"; // i18n-ignore
 
 /// Make the shortcut and say where it went. Making it again just refreshes it.
 pub fn create() -> Result<PathBuf, String> {
@@ -121,7 +121,7 @@ fn write(exe: &Path, desktop: &Path) -> Result<PathBuf, String> {
     let file = desktop.join(LINUX_LAUNCHER_SHORTCUT);
     let quoted = desktop_exec_target(exe);
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=Arctic Launcher\nComment=A fast, lightweight Minecraft launcher\n\
+        "[Desktop Entry]\nType=Application\nName=Morrow\nComment=A fast, lightweight Minecraft launcher\n\
          Exec={quoted}\nTerminal=false\nCategories=Game;\n"
     );
     write_executable(&file, &text).map_err(|e| e.to_string())?;
@@ -173,7 +173,7 @@ fn instance_file(
     unreachable!()
 }
 
-/// The file name and title of an instance shortcut: "<Instance name> - Arctic".
+/// The file name and title of an instance shortcut: "<Instance name> - Morrow".
 fn shortcut_label(name: &str) -> String {
     format!("{}{LABEL_SUFFIX}", shortcut_title(name))
 }
@@ -385,12 +385,12 @@ mod tests {
             )
             .unwrap()
         };
-        let existing = desktop.path().join("Pack_ - Arctic.test");
+        let existing = desktop.path().join("Pack_ - Morrow.test");
         fs::write(&existing, "user file").unwrap();
         let first = create("Pack?", "first");
         let second = create("Pack*", "second");
-        assert_eq!(first, desktop.path().join("Pack_ - Arctic (2).test"));
-        assert_eq!(second, desktop.path().join("Pack_ - Arctic (3).test"));
+        assert_eq!(first, desktop.path().join("Pack_ - Morrow (2).test"));
+        assert_eq!(second, desktop.path().join("Pack_ - Morrow (3).test"));
         assert_eq!(create("Renamed", "second"), second);
         assert_eq!(fs::read_to_string(existing).unwrap(), "user file");
         assert_eq!(fs::read_to_string(first).unwrap(), "first");
@@ -398,9 +398,9 @@ mod tests {
     }
 
     #[test]
-    fn labels_end_with_arctic() {
-        assert_eq!(shortcut_label(" My:Pack "), "My_Pack - Arctic");
-        assert_eq!(shortcut_label("..."), "Minecraft - Arctic");
+    fn labels_end_with_morrow() {
+        assert_eq!(shortcut_label(" My:Pack "), "My_Pack - Morrow");
+        assert_eq!(shortcut_label("..."), "Minecraft - Morrow");
     }
 
     #[test]
@@ -424,7 +424,7 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         assert!(
             text.lines()
-                .any(|line| line == r"Name=My Pack\\\nNext - Arctic")
+                .any(|line| line == r"Name=My Pack\\\nNext - Morrow")
         );
         let exec = concat!(
             r#"Exec=/bin/sh -c "exec \\"\\$@\\"" arctic-launcher "/test/Arctic \\\\ \\"\\"#,
@@ -440,7 +440,7 @@ mod tests {
         let desktop = tempfile::tempdir().unwrap();
         let exe = Path::new("/Applications/Arctic's Launcher.app/Contents/MacOS/Arctic");
         let path = write_command(exe, desktop.path(), "My Pack", "pack's $id").unwrap();
-        assert_eq!(path, desktop.path().join("My Pack - Arctic.command"));
+        assert_eq!(path, desktop.path().join("My Pack - Morrow.command"));
         let text = fs::read_to_string(&path).unwrap();
         assert!(text.starts_with("#!/bin/sh\n"));
         assert!(text.contains(concat!(

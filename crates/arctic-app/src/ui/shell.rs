@@ -97,7 +97,7 @@ impl ArcticApp {
         );
 
         #[cfg(windows)]
-        if let Some(banner) = self.build_signature.banner() {
+        if let Some(banner @ crate::build_signature::Banner::Untrusted) = self.build_signature.banner() {
             egui::Panel::top("build_signature_banner")
                 .frame(theme::strip(p))
                 .show(ui, |ui| self.build_signature_banner(ui, banner));
@@ -153,7 +153,7 @@ impl ArcticApp {
                                 Tab::Discover => self.discover_tab(ui),
                                 Tab::Bedrock => self.bedrock_tab(ui),
                                 Tab::Skins => self.skins_tab(ui),
-                                Tab::Together => self.together_tab(ui),
+                                Tab::Together => self.play_tab(ui),
                                 Tab::Screenshots => self.screenshots_tab(ui),
                                 Tab::Stats => self.stats_tab(ui),
                                 Tab::Logs => self.logs_tab(ui),
@@ -198,7 +198,7 @@ impl ArcticApp {
         if let Some(action) = self.toasts.show(&ctx, p) {
             match action {
                 ToastAction::ShowLogs(id) => self.show_run_log(id, now),
-                ToastAction::OpenFriends => self.set_tab(Tab::Together, now),
+                ToastAction::OpenFriends => {},
                 ToastAction::LinkAccount { into, other } => self.link_accounts(&into, &other),
                 ToastAction::SendCrash(id) => self.send_crash_report(id),
                 ToastAction::WhatsNew(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),

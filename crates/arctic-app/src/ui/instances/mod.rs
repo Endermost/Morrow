@@ -463,7 +463,7 @@ impl ArcticApp {
         widgets::text_elided(
             ui.painter(),
             egui::pos2(text_x, rect.top() + 36.0),
-            &instance.name,
+            widgets::instance_display_name(instance),
             FontId::proportional(16.5),
             p.text,
             text_w,

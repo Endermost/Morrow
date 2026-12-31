@@ -77,7 +77,7 @@ pub fn paint(painter: &Painter, rect: Rect, scene: &Scene, time: f32, animated: 
         }
     }
     terrain::paint(painter, rect, scene);
-    snow::paint(painter, rect, t, scene.snow);
+    // Morrow uses the moving light ribbons and stars rather than falling snow.
 }
 
 /// Sky color at height fraction `y` (0 = top), matching `sky()`.
@@ -170,13 +170,7 @@ fn shooting_star(painter: &Painter, rect: Rect, t: f32, period: f32, stream: u32
 fn celestial(painter: &Painter, rect: Rect, scene: &Scene) {
     let center = pos2(
         rect.left() + rect.width() * 0.84,
-        rect.top()
-            + rect.height()
-                * if scene.celestial == Celestial::Sun {
-                    0.57
-                } else {
-                    0.13
-                },
+        rect.top() + rect.height() * if scene.celestial == Celestial::Sun { 0.57 } else { 0.13 },
     );
     match scene.celestial {
         Celestial::Moon => {

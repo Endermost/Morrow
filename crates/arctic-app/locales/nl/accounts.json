@@ -91,7 +91,7 @@
   "accounts.sign_in": "Aanmelden",
   "accounts.sign_in_timed_out": "Het aanmelden duurde te lang. Probeer het opnieuw.",
   "accounts.sign_in_to_your_arctic_account": "Aanmelden bij je Arctic-account",
-  "accounts.sign_ins_stay_here": "Je aanmeldingen blijven op deze pc, versleuteld. Arctic ziet je Microsoft-wachtwoord nooit.",
+  "accounts.sign_ins_stay_here": "Je aanmeldingen blijven op deze pc, versleuteld. Morrow ziet je Microsoft-wachtwoord nooit.",
   "accounts.sign_out": "Afmelden",
   "accounts.sign_out_other_devices": "{n} ander(e) apparaat/apparaten afmelden",
   "accounts.signed_in_to": "Aangemeld bij {login}",

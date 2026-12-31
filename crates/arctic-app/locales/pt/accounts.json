@@ -91,7 +91,7 @@
   "accounts.sign_in": "Entrar",
   "accounts.sign_in_timed_out": "O tempo para entrar na conta se esgotou. Tente novamente.",
   "accounts.sign_in_to_your_arctic_account": "Entre na sua conta Arctic",
-  "accounts.sign_ins_stay_here": "Seus logins ficam neste PC, criptografados. O Arctic nunca vê sua senha da Microsoft.",
+  "accounts.sign_ins_stay_here": "Seus logins ficam neste PC, criptografados. O Morrow nunca vê sua senha da Microsoft.",
   "accounts.sign_out": "Sair",
   "accounts.sign_out_other_devices": "Desconectar {n} outro(s) dispositivo(s)",
   "accounts.signed_in_to": "Conectado a {login}",

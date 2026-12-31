@@ -6,7 +6,7 @@ use eframe::egui::{
 };
 
 use crate::art::icons::{self, Icon};
-use arctic_core::instances::InstanceIcon;
+use arctic_core::instances::{Instance, InstanceIcon};
 
 use crate::art::flakes;
 use crate::art::{hash01, lerp_color, snowflake};
@@ -425,6 +425,15 @@ pub fn burst(painter: &egui::Painter, center: egui::Pos2, age: f32, color: Color
             angle + t * 3.0,
             color.gamma_multiply(1.0 - t),
         );
+    }
+}
+
+/// Present the stock built-in instance as Morrow without changing its saved identity.
+pub fn instance_display_name(instance: &Instance) -> &str {
+    if instance.is_default() && instance.name == arctic_core::instances::ARCTIC_NAME {
+        "Morrow"
+    } else {
+        &instance.name
     }
 }
 

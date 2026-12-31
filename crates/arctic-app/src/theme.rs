@@ -141,7 +141,7 @@ pub static DARK: Palette = Palette {
             (rgb(0x1d232b), rgb(0x101419)),
             (rgb(0x11151a), rgb(0x0a0c0f)),
         ],
-        celestial: Celestial::Moon,
+        celestial: Celestial::Sun,
         mist: rgba(0x2a323d, 70),
         trees: rgb(0x08090c),
     },

@@ -73,7 +73,7 @@ pub fn ensure_default(dirs: &DataDirs) -> Result<(Instance, Option<BuiltinMigrat
         None => {
             let arctic = create_arctic(dirs)?;
             let id = arctic.id.clone();
-            log::info!("instances: made the Arctic instance ({id})");
+            log::info!("instances: made the Morrow instance ({id})");
             (arctic, BuiltinMigration::Created { id })
         }
     };

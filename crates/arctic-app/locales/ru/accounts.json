@@ -91,7 +91,7 @@
   "accounts.sign_in": "Войти",
   "accounts.sign_in_timed_out": "Время ожидания входа истекло. Попробуйте ещё раз.",
   "accounts.sign_in_to_your_arctic_account": "Войдите в аккаунт Arctic",
-  "accounts.sign_ins_stay_here": "Данные входа остаются на этом ПК в зашифрованном виде. Arctic никогда не видит ваш пароль Microsoft.",
+  "accounts.sign_ins_stay_here": "Данные входа остаются на этом ПК в зашифрованном виде. Morrow никогда не видит ваш пароль Microsoft.",
   "accounts.sign_out": "Выйти",
   "accounts.sign_out_other_devices": "Выйти на других устройствах: {n}",
   "accounts.signed_in_to": "Вы вошли в {login}",

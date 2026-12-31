@@ -54,7 +54,7 @@ impl ArcticApp {
                 ui.vertical(|ui| {
                     ui.add_space(8.0);
                     ui.label(
-                        RichText::new(&instance.name)
+                        RichText::new(widgets::instance_display_name(&instance))
                             .size(22.0)
                             .strong()
                             .color(p.text),
@@ -487,7 +487,7 @@ impl ArcticApp {
             theme::card(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(
-                    RichText::new("Arctic Client")
+                    RichText::new("Morrow Client")
                         .size(17.0)
                         .strong()
                         .color(p.text),
@@ -519,7 +519,7 @@ impl ArcticApp {
             theme::card(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(
-                    RichText::new("Arctic Client")
+                    RichText::new("Morrow Client")
                         .size(17.0)
                         .strong()
                         .color(p.text),

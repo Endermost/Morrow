@@ -91,7 +91,7 @@
   "accounts.sign_in": "サインイン",
   "accounts.sign_in_timed_out": "サインインがタイムアウトしました。もう一度お試しください。",
   "accounts.sign_in_to_your_arctic_account": "Arcticアカウントにサインイン",
-  "accounts.sign_ins_stay_here": "サインイン情報は暗号化してこのPCに保存されます。ArcticがMicrosoftのパスワードを見ることはありません。",
+  "accounts.sign_ins_stay_here": "サインイン情報は暗号化してこのPCに保存されます。MorrowがMicrosoftのパスワードを見ることはありません。",
   "accounts.sign_out": "サインアウト",
   "accounts.sign_out_other_devices": "ほかの {n} 台のデバイスをサインアウト",
   "accounts.signed_in_to": "{login} にサインイン中",

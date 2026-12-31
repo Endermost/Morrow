@@ -351,11 +351,11 @@ impl ArcticApp {
             );
             let combo = egui::ComboBox::from_id_salt("hub_target")
                 .width(240.0)
-                .selected_text(current.as_ref().map_or("", |i| i.name.as_str()));
+                .selected_text(current.as_ref().map_or("", widgets::instance_display_name));
             widgets::field_combo(ui, combo, |ui| {
                 for i in &instances {
                     let selected = current.as_ref().is_some_and(|c| c.id == i.id);
-                    if ui.selectable_label(selected, &i.name).clicked() {
+                    if ui.selectable_label(selected, widgets::instance_display_name(i)).clicked() {
                         chosen = Some(i.id.clone());
                     }
                 }

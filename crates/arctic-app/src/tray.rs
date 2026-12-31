@@ -69,7 +69,7 @@ mod imp {
         let rgba = crate::icon_raster::app_icon_rgba(ICON_SIZE);
         let icon = Icon::from_rgba(rgba, ICON_SIZE, ICON_SIZE).ok()?;
         let tray = TrayIconBuilder::new()
-            .with_tooltip(arctic_core::APP_NAME)
+            .with_tooltip("Morrow")
             .with_icon(icon)
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
@@ -140,7 +140,7 @@ mod imp {
         }
 
         fn title(&self) -> String {
-            arctic_core::APP_NAME.into()
+            "Morrow".into()
         }
 
         fn icon_pixmap(&self) -> Vec<ksni::Icon> {

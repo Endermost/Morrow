@@ -76,7 +76,7 @@ pub fn run(dirs: &arctic_core::storage::DataDirs, forwarded: Receiver<Vec<String
     );
     let tray = match (built, icon) {
         (Ok(()), Ok(icon)) => TrayIconBuilder::new()
-            .with_tooltip(arctic_core::APP_NAME)
+            .with_tooltip("Morrow")
             .with_icon(icon)
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)

@@ -91,7 +91,7 @@
   "accounts.sign_in": "Iniciar sesión",
   "accounts.sign_in_timed_out": "La espera para iniciar sesión se agotó. Inténtalo de nuevo.",
   "accounts.sign_in_to_your_arctic_account": "Inicia sesión en tu cuenta de Arctic",
-  "accounts.sign_ins_stay_here": "Tus inicios de sesión se quedan en este PC, cifrados. Arctic nunca ve tu contraseña de Microsoft.",
+  "accounts.sign_ins_stay_here": "Tus inicios de sesión se quedan en este PC, cifrados. Morrow nunca ve tu contraseña de Microsoft.",
   "accounts.sign_out": "Cerrar sesión",
   "accounts.sign_out_other_devices": "Cerrar sesión en {n} dispositivo(s) más",
   "accounts.signed_in_to": "Sesión iniciada en {login}",

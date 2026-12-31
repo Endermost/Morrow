@@ -94,7 +94,7 @@
   "accounts.sign_in": "Sign In",
   "accounts.sign_in_timed_out": "Sign-in timed out. Try again.",
   "accounts.sign_in_to_your_arctic_account": "Sign in to your Arctic account",
-  "accounts.sign_ins_stay_here": "Your sign-ins stay on this PC, encrypted. Arctic never sees your Microsoft password.",
+  "accounts.sign_ins_stay_here": "Your sign-ins stay on this PC, encrypted. Morrow never sees your Microsoft password.",
   "accounts.sign_out": "Sign Out",
   "accounts.sign_out_other_devices": "Sign out {n} other device(s)",
   "accounts.signed_in_to": "Signed in to {login}",

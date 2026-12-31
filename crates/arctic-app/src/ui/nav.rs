@@ -15,7 +15,7 @@ const ACCOUNT_BOTTOM_GAP: f32 = 4.0;
 const ITEM_HEIGHT: f32 = 40.0;
 const ITEM_GAP: f32 = 4.0;
 /// The sidebar's rows start a new section here (an index into `Tab::ALL`), with a bigger gap before them.
-const SECTION_STARTS: [usize; 3] = [4, 7, 10];
+const SECTION_STARTS: [usize; 3] = [4, 6, 9];
 const SECTION_GAP: f32 = 12.0;
 /// Highlight slide duration (cubic ease-out, so it feels snappy).
 const SLIDE_TIME: f32 = 0.14;
@@ -70,8 +70,6 @@ impl ArcticApp {
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             ui.add_space(ACCOUNT_BOTTOM_GAP);
             self.account_switcher(ui);
-            ui.add_space(6.0);
-            self.sponsor_sidebar(ui);
             ui.add_space(6.0);
             self.quick_tip(ui);
         });

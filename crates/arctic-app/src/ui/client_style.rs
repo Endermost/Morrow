@@ -135,7 +135,7 @@ fn tile(ui: &mut egui::Ui, p: &Palette, style: ClientStyle, selected: bool, widt
     painter.text(
         Pos2::new(rect.left() + 2.0, rect.bottom() - 10.0),
         Align2::LEFT_CENTER,
-        style.name(),
+        if style == ClientStyle::Arctic { "Morrow" } else { style.name() },
         FontId::proportional(13.5),
         ui.visuals().text_color(),
     );

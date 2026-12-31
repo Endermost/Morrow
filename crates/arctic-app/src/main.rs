@@ -181,7 +181,7 @@ fn main() {
 
     log::info!(
         "{} {} started {} — data dir {} ({})",
-        arctic_core::APP_NAME,
+        "Morrow",
         arctic_core::APP_VERSION,
         logbook::started_at(),
         dirs.root().display(),
@@ -299,7 +299,7 @@ fn report_startup_failure(error: &str) {
             MessageBoxW(
                 std::ptr::null_mut(),
                 wide(&text).as_ptr(),
-                wide("Arctic Launcher").as_ptr(),
+                wide("Morrow").as_ptr(),
                 MB_OK | MB_ICONERROR,
             );
         }

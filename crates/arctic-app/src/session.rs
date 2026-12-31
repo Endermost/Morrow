@@ -43,7 +43,7 @@ impl ProfileData {
         // Before the settings are read: moving a pure-vanilla default over keeps it the selected
         // instance, which is written to the settings.
         match instances::ensure_default(dirs) {
-            Ok((_, Some(done))) => log::info!("instances: Arctic instance set up: {done:?}"),
+            Ok((_, Some(done))) => log::info!("instances: Morrow instance set up: {done:?}"),
             Ok((_, None)) => {}
             Err(e) => log::warn!("instances: couldn't set up the Arctic instance: {e}"),
         }

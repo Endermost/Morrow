@@ -91,7 +91,7 @@
   "accounts.sign_in": "登录",
   "accounts.sign_in_timed_out": "登录超时，请重试。",
   "accounts.sign_in_to_your_arctic_account": "登录你的 Arctic 账户",
-  "accounts.sign_ins_stay_here": "登录信息加密保存在这台电脑上。Arctic 绝不会看到你的 Microsoft 密码。",
+  "accounts.sign_ins_stay_here": "登录信息加密保存在这台电脑上。Morrow 绝不会看到你的 Microsoft 密码。",
   "accounts.sign_out": "退出登录",
   "accounts.sign_out_other_devices": "让其他 {n} 台设备退出登录",
   "accounts.signed_in_to": "已登录到 {login}",

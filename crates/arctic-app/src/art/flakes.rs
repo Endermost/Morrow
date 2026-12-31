@@ -33,7 +33,7 @@ pub fn draw(
         }
     };
     match style {
-        FlakeStyle::Classic => snowflake(painter, center, radius, rotation, color),
+        FlakeStyle::Classic => super::morrow_mark(painter, center, radius, color),
         FlakeStyle::Stellar => {
             for k in 0..6 {
                 let d = arm(k);

@@ -91,7 +91,7 @@
   "accounts.sign_in": "Accedi",
   "accounts.sign_in_timed_out": "Tempo scaduto per l’accesso. Riprova.",
   "accounts.sign_in_to_your_arctic_account": "Accedi al tuo account Arctic",
-  "accounts.sign_ins_stay_here": "I tuoi accessi restano su questo PC, cifrati. Arctic non vede mai la tua password Microsoft.",
+  "accounts.sign_ins_stay_here": "I tuoi accessi restano su questo PC, cifrati. Morrow non vede mai la tua password Microsoft.",
   "accounts.sign_out": "Esci",
   "accounts.sign_out_other_devices": "Disconnetti {n} altro/i dispositivo/i",
   "accounts.signed_in_to": "Accesso effettuato a {login}",

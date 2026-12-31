@@ -91,7 +91,7 @@
   "accounts.sign_in": "Zaloguj się",
   "accounts.sign_in_timed_out": "Upłynął limit czasu logowania. Spróbuj ponownie.",
   "accounts.sign_in_to_your_arctic_account": "Zaloguj się na konto Arctic",
-  "accounts.sign_ins_stay_here": "Twoje logowania zostają na tym komputerze, zaszyfrowane. Arctic nigdy nie widzi twojego hasła Microsoft.",
+  "accounts.sign_ins_stay_here": "Twoje logowania zostają na tym komputerze, zaszyfrowane. Morrow nigdy nie widzi twojego hasła Microsoft.",
   "accounts.sign_out": "Wyloguj się",
   "accounts.sign_out_other_devices": "Wyloguj inne urządzenia: {n}",
   "accounts.signed_in_to": "Zalogowano na {login}",
