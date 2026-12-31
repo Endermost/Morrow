@@ -103,7 +103,8 @@ pub fn play_button(ui: &mut Ui, p: &Palette, state: PlayState, size: Vec2) -> Re
     }
 
     let icon_center = rect.left_center() + vec2(rect.height() * 0.6, 0.0);
-    snowflake(
+    crate::art::paint_mark(
+        &ctx,
         painter,
         icon_center,
         11.0,
@@ -112,7 +113,7 @@ pub fn play_button(ui: &mut Ui, p: &Palette, state: PlayState, size: Vec2) -> Re
         } else {
             0.0
         },
-        text_color,
+        Color32::WHITE,
     );
     let font = if label.len() > 10 { 16.0 } else { 22.0 };
     painter.text(

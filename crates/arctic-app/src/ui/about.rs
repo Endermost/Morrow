@@ -29,7 +29,13 @@ impl ArcticApp {
                 brand_mark(ui.ctx(), ui.painter(), rect.center(), 28.0, t * 0.12);
                 ui.vertical(|ui| {
                     ui.add_space(8.0);
-                    ui.label(RichText::new(APP_NAME).size(24.0).strong().color(p.text));
+                    ui.label(
+                        RichText::new("Morrow by Endermost")
+                            .size(24.0)
+                            .strong()
+                            .color(p.text),
+                    );
+                    ui.label(RichText::new(APP_NAME).small().color(p.muted));
                     ui.label(
                         RichText::new(tf!("nav.version", APP_VERSION = APP_VERSION)).color(p.muted),
                     );

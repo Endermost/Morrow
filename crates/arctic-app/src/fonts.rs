@@ -142,6 +142,10 @@ fn definitions(
         Arc::new(system_font(monospace).unwrap_or_else(|| bundled!("DejaVuSansMono-Subset.ttf"))),
     );
     for (name, data) in [
+        (
+            "morrow-instrument",
+            Some(centered(bundled!("InstrumentSans-Variable.ttf"))),
+        ),
         ("ui", system_font(regular).map(centered)),
         ("ui-symbols", system_font(symbols)),
         ("text-fallback", Some(bundled!("DejaVuSans-Subset.ttf"))),
@@ -178,6 +182,11 @@ fn definitions(
         .families
         .insert(FontFamily::Proportional, proportional);
     fonts.families.insert(FontFamily::Monospace, mono);
+    fonts.font_data.insert(
+        "morrow-bricolage".into(),
+        Arc::new(centered(bundled!("BricolageGrotesque-Variable.ttf"))),
+    );
+    heading.insert(0, "morrow-bricolage".into());
     fonts
         .families
         .insert(FontFamily::Name(HEADING.into()), heading);

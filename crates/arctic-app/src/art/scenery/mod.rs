@@ -37,21 +37,21 @@ struct Aurora {
 
 const AURORAS: [Aurora; 3] = [
     Aurora {
-        color: Color32::from_rgb(0x34, 0xd3, 0x99),
+        color: Color32::from_rgb(0x2b, 0x45, 0xd4),
         y: 0.20,
         height: 130.0,
         speed: 1.0,
         brightness: 0.42,
     },
     Aurora {
-        color: Color32::from_rgb(0x22, 0xd3, 0xee),
+        color: Color32::from_rgb(0x74, 0x8c, 0xff),
         y: 0.27,
         height: 100.0,
         speed: 0.7,
         brightness: 0.32,
     },
     Aurora {
-        color: Color32::from_rgb(0xa7, 0x8b, 0xfa),
+        color: Color32::from_rgb(0xff, 0xc2, 0x1a),
         y: 0.16,
         height: 80.0,
         speed: 1.3,
@@ -170,7 +170,13 @@ fn shooting_star(painter: &Painter, rect: Rect, t: f32, period: f32, stream: u32
 fn celestial(painter: &Painter, rect: Rect, scene: &Scene) {
     let center = pos2(
         rect.left() + rect.width() * 0.84,
-        rect.top() + rect.height() * 0.13,
+        rect.top()
+            + rect.height()
+                * if scene.celestial == Celestial::Sun {
+                    0.57
+                } else {
+                    0.13
+                },
     );
     match scene.celestial {
         Celestial::Moon => {
@@ -192,9 +198,10 @@ fn celestial(painter: &Painter, rect: Rect, scene: &Scene) {
             painter.circle_filled(shadow, MOON_RADIUS * 0.92, sky_at(scene, y));
         }
         Celestial::Sun => {
-            for (r, a) in [(170.0, 0.10), (90.0, 0.16), (40.0, 0.35)] {
-                painter.circle_filled(center, r, Color32::from_white_alpha((255.0 * a) as u8));
-            }
+            let gold = Color32::from_rgb(255, 194, 26);
+            glow(painter, center, 150.0, gold, 0.46);
+            glow(painter, center, 70.0, gold, 0.38);
+            painter.circle_filled(center, 24.0, Color32::from_rgb(246, 188, 94));
         }
     }
 }

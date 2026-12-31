@@ -1,6 +1,5 @@
 //! Vector art: backdrop scenery, logo, icons, avatars and the intro splash.
-//! No image files; everything is drawn with egui shapes, except the brand
-//! mark, which is the app icon's own rasterizer rendered to a texture.
+//! The brand textures come from the First Light artwork.
 
 pub mod avatar;
 pub mod flakes;
@@ -14,8 +13,7 @@ use std::f32::consts::{PI, TAU};
 
 use eframe::egui::epaint::Mesh;
 use eframe::egui::{
-    self, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Stroke, TextureHandle, Ui, Vec2,
-    vec2,
+    self, Color32, Painter, Pos2, Rect, Sense, Stroke, TextureHandle, Ui, Vec2, vec2,
 };
 
 use crate::theme::Palette;
@@ -92,37 +90,52 @@ pub fn glow(painter: &Painter, center: Pos2, radius: f32, color: Color32, streng
     painter.add(egui::Shape::mesh(mesh));
 }
 
-/// Logo: snowflake + wordmark, for the nav header.
+/// Owner-approved Morrow marks from the brand kit, cached per theme.
+fn morrow_texture(ctx: &egui::Context, dark: bool, lockup: bool) -> TextureHandle {
+    let id = egui::Id::new(("morrow-kit", dark, lockup));
+    if let Some(handle) = ctx.data_mut(|d| d.get_temp::<TextureHandle>(id)) {
+        return handle;
+    }
+    let bytes: &[u8] = match (dark, lockup) {
+        (true, true) => include_bytes!("../../assets/morrow/morrow-by-endermost-dark.png"),
+        (false, true) => include_bytes!("../../assets/morrow/morrow-by-endermost-light.png"),
+        (true, false) => include_bytes!("../../assets/morrow/morrow-symbol-dark.png"),
+        (false, false) => include_bytes!("../../assets/morrow/morrow-symbol-light.png"),
+    };
+    let img = image::load_from_memory(bytes)
+        .expect("valid Morrow brand kit")
+        .resize(640, 320, image::imageops::FilterType::Lanczos3)
+        .to_rgba8();
+    let color = egui::ColorImage::from_rgba_unmultiplied(
+        [img.width() as usize, img.height() as usize],
+        img.as_raw(),
+    );
+    let handle = ctx.load_texture(
+        format!("morrow-kit-{dark}-{lockup}"),
+        color,
+        egui::TextureOptions::LINEAR,
+    );
+    ctx.data_mut(|d| d.insert_temp(id, handle.clone()));
+    handle
+}
+fn fit_mark(texture: &TextureHandle, center: Pos2, max: Vec2) -> Rect {
+    let size = texture.size_vec2();
+    let scale = (max.x / size.x).min(max.y / size.y);
+    Rect::from_center_size(center, size * scale)
+}
 pub fn logo(ui: &mut Ui, p: &Palette) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::hover());
-    let painter = ui.painter_at(rect);
-    let center = rect.left_center() + vec2(22.0, 0.0);
-    let t = ui.input(|i| i.time) as f32;
-    glow(&painter, center, 26.0, p.accent, 0.8);
-    brand_mark(ui.ctx(), &painter, center, 19.0, t * 0.15);
-    painter.text(
-        center + vec2(30.0, -9.0),
-        Align2::LEFT_CENTER,
-        "Arctic",
-        FontId::proportional(26.0),
-        p.text,
-    );
-    painter.text(
-        center + vec2(31.0, 15.0),
-        Align2::LEFT_CENTER,
-        "LAUNCHER",
-        FontId::proportional(11.0),
-        p.muted,
+    let texture = morrow_texture(ui.ctx(), p.dark, true);
+    let max = vec2((rect.width() - 12.0).max(8.0), 46.0);
+    let image_rect = fit_mark(&texture, rect.center(), max);
+    ui.painter().image(
+        texture.id(),
+        image_rect,
+        Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)),
+        Color32::WHITE,
     );
 }
-
-/// Texture resolution of the brand mark (sharp up to ~2x DPI at logo size).
-const MARK_TEXTURE: u32 = 160;
-/// Tip of the mark's arms, as a fraction of the icon's size.
-const MARK_TIP: f32 = 0.46;
-
-/// The Arctic mark (same art as the window and .exe icon), with its arms
-/// reaching `radius` from `center`, turned by `rotation` radians.
+/// Rotate the transparent mark for the existing intro and activity animations.
 pub fn brand_mark(
     ctx: &egui::Context,
     painter: &Painter,
@@ -130,21 +143,22 @@ pub fn brand_mark(
     radius: f32,
     rotation: f32,
 ) {
-    let id = egui::Id::new("arctic-brand-mark");
-    let texture = ctx
-        .data_mut(|d| d.get_temp::<TextureHandle>(id))
-        .unwrap_or_else(|| {
-            let rgba = crate::icon_raster::app_icon_rgba(MARK_TEXTURE);
-            let size = [MARK_TEXTURE as usize; 2];
-            let image = egui::ColorImage::from_rgba_unmultiplied(size, &rgba);
-            let handle = ctx.load_texture("arctic-brand-mark", image, egui::TextureOptions::LINEAR);
-            ctx.data_mut(|d| d.insert_temp(id, handle.clone()));
-            handle
-        });
-    let rect = Rect::from_center_size(center, Vec2::splat(radius / MARK_TIP));
+    paint_mark(ctx, painter, center, radius, rotation, Color32::WHITE);
+}
+
+pub fn paint_mark(
+    ctx: &egui::Context,
+    painter: &Painter,
+    center: Pos2,
+    radius: f32,
+    rotation: f32,
+    tint: Color32,
+) {
+    let texture = morrow_texture(ctx, ctx.theme() == egui::Theme::Dark, false);
+    let rect = fit_mark(&texture, center, Vec2::splat(radius * 2.0));
     let uv = Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0));
     let mut mesh = Mesh::with_texture(texture.id());
-    mesh.add_rect_with_uv(rect, uv, Color32::WHITE);
+    mesh.add_rect_with_uv(rect, uv, tint);
     mesh.rotate(egui::emath::Rot2::from_angle(rotation), center);
     painter.add(egui::Shape::mesh(mesh));
 }
