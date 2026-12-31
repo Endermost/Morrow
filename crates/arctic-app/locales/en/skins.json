@@ -1,4 +1,12 @@
 {
+  "skins.local_tab": "Local",
+  "skins.online_tab": "Online & galleries",
+  "skins.local_save_error": "Could not save local appearance",
+  "skins.local_help": "Saved on this device for this launcher profile. Open Cosmetics in the connected client to load your selections. Drag the preview to see the cape.",
+  "skins.local_reset_skin": "Reset skin",
+  "skins.local_reset_cape": "Reset cape",
+  "skins.local_add_cape": "Import cape (PNG)",
+  "skins.local_guest": "Use Local for skins and capes. Online changes require an eligible account.",
   "skins.a_png_skin_file_64_64_or_64_32_you_can_also": "A .png skin file (64×64–512×512 or 64×32). You can also drop files here.",
   "skins.add_an_account_to_wear_this": "Add an account to wear this",
   "skins.add_skin": "Add skin…",

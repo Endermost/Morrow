@@ -13,6 +13,7 @@ mod decode;
 mod gallery;
 mod gpu;
 pub(crate) use gpu::set_preview_depth;
+mod local;
 mod model;
 mod panels;
 mod review;
@@ -143,6 +144,7 @@ struct CapePreview {
 /// `acape:<hash>` Arctic cape, `acos:<hash>` Arctic cosmetic texture.
 #[derive(Default)]
 pub struct SkinsUi {
+    local: local::LocalPage,
     loaded_for: Option<PathBuf>,
     pub library: Library,
     textures: HashMap<String, SkinTexture>,
@@ -677,11 +679,36 @@ impl ArcticApp {
             ),
         }
         self.skins.loaded_for = Some(dir);
-        self.probe_cape_gallery();
+        match skins::local::LocalLook::load(self.dirs.profile_root()) {
+            Ok(look) => self.skins.local.selected = look,
+            Err(e) => self.skins.local.error = Some(e.to_string()),
+        }
+        self.skins.local.active = !crate::devshot::enabled()
+            && (self.look_access() == Access::Guest
+                || self.skins.local.selected != skins::local::LocalLook::default());
+        if !self.skins.local.active {
+            self.probe_cape_gallery();
+        }
     }
 
     pub(crate) fn skins_tab(&mut self, ui: &mut egui::Ui) {
         self.ensure_skin_library();
+        let before = self.skins.local.active;
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.skins.local.active, true, t!("skins.local_tab"));
+            ui.selectable_value(&mut self.skins.local.active, false, t!("skins.online_tab"));
+        });
+        if before != self.skins.local.active {
+            self.skins.hover = None;
+            if before {
+                self.probe_cape_gallery();
+            }
+        }
+        if self.skins.local.active {
+            self.local_page(ui);
+            self.accept_dropped_skins(ui.ctx());
+            return;
+        }
         // Opened again: start from what you're wearing, not half-done edits.
         let pass = ui.ctx().cumulative_pass_nr();
         let opened = self.skins.last_pass.is_none_or(|last| pass > last + 1);
@@ -933,7 +960,7 @@ impl ArcticApp {
         match self.look_access() {
             Access::Guest => WearObstacle::final_answer(
                 t!("skins.add_an_account_to_wear_this"),
-                t!("skins.arctic_account_required"),
+                t!("skins.local_guest"),
             ),
             Access::Failed => WearObstacle::worth_retrying(
                 t!("skins.arctic_looks_are_unavailable_2"),
@@ -1490,6 +1517,9 @@ impl ArcticApp {
                 .iter()
                 .find(|(item, _)| item.mesh == hash)?;
             return mesh.images.get(number.parse::<usize>().ok()?).cloned();
+        }
+        if let Some(hash) = key.strip_prefix("localcape:") {
+            return skins::capes::read(&self.own_capes_dir(), hash).ok();
         }
         if let Some(id) = key.strip_prefix("lib:") {
             return Library::read_png(&self.skins_dir(), id).ok();
@@ -2150,7 +2180,8 @@ const RETRY_CATALOG_AFTER: [Duration; 3] = [
 ];
 
 fn is_cape(key: &str) -> bool {
-    key.starts_with("mccape:")
+    key.starts_with("localcape:")
+        || key.starts_with("mccape:")
         || key.starts_with("acape:")
         || key.starts_with("ofcape:")
         || key.starts_with("galcape:")

@@ -20,7 +20,7 @@ use crate::skin_tasks::{CosmeticCatalog, SkinChange};
 use crate::theme::{self, Palette};
 use crate::widgets;
 use crate::{t, tf};
-const PREVIEW_W: f32 = 300.0;
+pub(super) const PREVIEW_W: f32 = 300.0;
 const PREVIEW_H: f32 = 380.0;
 const RAIL_W: f32 = 150.0;
 const RAIL_ROW: f32 = 34.0;
@@ -178,7 +178,7 @@ impl ArcticApp {
             state = Access::Loading;
         }
         let text = match state {
-            Access::Guest => t!("skins.arctic_account_required"),
+            Access::Guest => t!("skins.local_guest"),
             Access::Loading => t!("skins.loading_your_look"),
             Access::Failed => self
                 .active_look()
@@ -274,12 +274,17 @@ impl ArcticApp {
     }
 
     /// You, large: drag to turn, scroll to zoom; turns by itself when left alone.
-    fn preview_panel(&mut self, ui: &mut egui::Ui, hover: Option<&Hover>) {
+    pub(super) fn preview_panel(&mut self, ui: &mut egui::Ui, hover: Option<&Hover>) {
         let p = self.palette();
         let ctx = ui.ctx().clone();
         let now = ui.input(|i| i.time);
-        let mut current = self.current_look();
-        let mut worn_ids = self.worn_ids();
+        let local = self.skins.local.active;
+        let mut current = if local {
+            self.local_preview()
+        } else {
+            self.current_look()
+        };
+        let mut worn_ids = if local { Vec::new() } else { self.worn_ids() };
         // Trying on what's pointed at.
         match hover {
             Some(Hover::Skin(key, variant)) => {
@@ -337,8 +342,13 @@ impl ArcticApp {
         };
         // Head and face details need an upper-body camera. A full-body view
         // makes glasses, crowns and small masks almost impossible to judge.
-        let head_focus = matches!(self.skins.section, Section::Slot("head" | "face"));
-        let (base_zoom, y_offset) = match self.skins.section {
+        let section = if local {
+            Section::Skins
+        } else {
+            self.skins.section
+        };
+        let head_focus = matches!(section, Section::Slot("head" | "face"));
+        let (base_zoom, y_offset) = match section {
             // Hats may extend several pixels above the player's head. Leave
             // space for their full silhouette while keeping the head close.
             Section::Slot("head") => (1.55, rect.height() * 0.42),

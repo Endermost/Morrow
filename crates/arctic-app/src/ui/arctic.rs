@@ -382,7 +382,6 @@ pub struct ArcticUi {
     /// The one being installed (its id in the account).
     pub installing: Option<String>,
     signing_out: bool,
-    switch_account: bool,
     sync_owner: Option<SyncOwner>,
     sync_request: Option<Request>,
     synced_at: Option<f64>,
@@ -1176,11 +1175,7 @@ impl ArcticApp {
                 }
             }
             ArcticEvent::SignedOut { saved, result } => {
-                let switch_account = self.arctic.switch_account;
                 self.arctic_signed_out();
-                if switch_account {
-                    self.open_arctic_auth(ArcticStep::SignIn);
-                }
                 match result {
                     Ok(()) if saved => self.arctic_sign_out_toast(),
                     Ok(()) => {}
@@ -1320,309 +1315,64 @@ impl ArcticApp {
         }
     }
 
-    /// The Arctic account pages of the "Add account" dialog.
+    /// Only existing sessions can add a name. Never open a credential form.
     pub(crate) fn arctic_view(&mut self, ui: &mut egui::Ui, step: ArcticStep) {
+        if step != ArcticStep::Name || self.arctic.info.is_none() {
+            self.arctic.clear_form();
+            self.add_account = AddAccount::Closed;
+            return;
+        }
         let p = self.palette();
-        let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-        let busy = if step == ArcticStep::Name {
-            self.arctic_name_change_busy()
-        } else {
-            self.arctic.busy
-                || (step == ArcticStep::ResetCode && self.arctic.resend_request.is_some())
-        };
-        let waiting_for_sign_in = !busy
-            && !matches!(step, ArcticStep::Name | ArcticStep::ResetAsk)
-            && self.tasks.arctic_sign_in_pending();
-        let mut go = false;
-        let mut back = false;
-        let mut resend = false;
-        let mut switch_to: Option<ArcticStep> = None;
-        let (title, action) = match &step {
-            ArcticStep::SignIn => (
-                t!("accounts.sign_in_to_your_arctic_account"),
-                t!("accounts.sign_in"),
-            ),
-            ArcticStep::Create => (
-                t!("accounts.create_an_arctic_account"),
-                t!("accounts.create_account"),
-            ),
-            ArcticStep::Totp => (
-                t!("accounts.enter_the_code_from_your_authenticator_app"),
-                t!("accounts.sign_in"),
-            ),
-            ArcticStep::EmailCode(_) => (t!("accounts.check_your_e_mail"), t!("accounts.sign_in")),
-            ArcticStep::ResetAsk => (
-                t!("accounts.forgot_your_password"),
-                t!("accounts.send_code"),
-            ),
-            ArcticStep::ResetCode => (
-                t!("accounts.set_a_new_password"),
-                t!("accounts.set_password"),
-            ),
-            ArcticStep::Name => (t!("accounts.choose_your_in_game_name"), t!("play.add")),
-        };
-        ui.label(RichText::new(title).strong().color(p.text));
+        let busy = self.arctic_name_change_busy();
+        ui.label(
+            RichText::new(t!("accounts.choose_your_in_game_name"))
+                .strong()
+                .color(p.text),
+        );
         ui.add_space(6.0);
-        let a = &mut self.arctic;
-        let ready = match &step {
-            ArcticStep::SignIn => {
-                field(ui, &mut a.login, t!("accounts.username"), false, 24);
-                ui.add_space(6.0);
-                field(ui, &mut a.password, t!("accounts.password"), true, 128);
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    if ui.link(t!("accounts.create_an_account_instead")).clicked() {
-                        switch_to = Some(ArcticStep::Create);
-                    }
-                    ui.label(RichText::new("·").color(p.muted));
-                    if ui.link(t!("accounts.forgot_password")).clicked() {
-                        switch_to = Some(ArcticStep::ResetAsk);
-                    }
-                });
-                !a.login.trim().is_empty() && !a.password.is_empty()
-            }
-            ArcticStep::Create => {
-                let login_bad = login_invalid(&a.login).then_some(p.error);
-                field_checked(
-                    ui,
-                    &mut a.login,
-                    t!("accounts.username"),
-                    false,
-                    24,
-                    login_bad,
-                );
-                ui.label(RichText::new(t!("accounts.username_rules")).small().color(
-                    if login_invalid(&a.login) {
-                        p.error
-                    } else {
-                        p.muted
-                    },
-                ));
-                ui.add_space(6.0);
-                let pw_bad = password_too_short(&a.password).then_some(p.error);
-                field_checked(
-                    ui,
-                    &mut a.password,
-                    t!("accounts.password_at_least_8"),
-                    true,
-                    128,
-                    pw_bad,
-                );
-                if password_too_short(&a.password) {
-                    ui.label(
-                        RichText::new(t!("accounts.password_too_short"))
-                            .small()
-                            .color(p.error),
-                    );
-                }
-                ui.add_space(6.0);
-                let differs = confirm_differs(&a.password, &a.password2);
-                let differs_color = differs.then_some(p.error);
-                field_checked(
-                    ui,
-                    &mut a.password2,
-                    t!("accounts.password_again"),
-                    true,
-                    128,
-                    differs_color,
-                );
-                if differs {
-                    ui.label(
-                        RichText::new(t!("accounts.passwords_differ"))
-                            .small()
-                            .color(p.error),
-                    );
-                }
-                ui.add_space(6.0);
-                field(
-                    ui,
-                    &mut a.email,
-                    t!("accounts.recovery_e_mail_optional"),
-                    false,
-                    254,
-                );
-                ui.label(
-                    RichText::new(t!("accounts.recovery_e_mail_explained"))
-                        .small()
-                        .color(p.muted),
-                );
-                ui.add_space(4.0);
-                if ui.link(t!("accounts.i_already_have_an_account")).clicked() {
-                    switch_to = Some(ArcticStep::SignIn);
-                }
-                login_ok(&a.login) && password_ok(&a.password) && a.password == a.password2
-            }
-            ArcticStep::Totp => {
-                field(ui, &mut a.code, "123456", false, 8).request_focus();
-                a.code.trim().len() >= 6
-            }
-            ArcticStep::EmailCode(to) => {
-                ui.label(
-                    RichText::new(tf!("accounts.we_sent_a_code_to", email = to)).color(p.muted),
-                );
-                ui.add_space(6.0);
-                field(ui, &mut a.code, "123456", false, 8).request_focus();
-                a.code.trim().len() >= 6
-            }
-            ArcticStep::ResetAsk => {
-                ui.label(RichText::new(t!("accounts.reset_explained")).color(p.muted));
-                ui.add_space(6.0);
-                ui.add_enabled_ui(!busy, |ui| {
-                    field(ui, &mut a.login, t!("accounts.username"), false, 24);
-                });
-                !a.login.trim().is_empty() && a.resend_ready(ui, a.reset_resend_at)
-            }
-            ArcticStep::ResetCode => {
-                ui.label(RichText::new(t!("accounts.reset_code_explained")).color(p.muted));
-                resend = a.resend_link(ui, a.reset_resend_at);
-                ui.add_space(6.0);
-                field(ui, &mut a.code, t!("accounts.code"), false, 8);
-                ui.add_space(6.0);
-                let pw_bad = password_too_short(&a.password).then_some(p.error);
-                field_checked(
-                    ui,
-                    &mut a.password,
-                    t!("accounts.new_password_at_least_8"),
-                    true,
-                    128,
-                    pw_bad,
-                );
-                if password_too_short(&a.password) {
-                    ui.label(
-                        RichText::new(t!("accounts.password_too_short"))
-                            .small()
-                            .color(p.error),
-                    );
-                }
-                a.code.trim().len() >= 6 && password_ok(&a.password)
-            }
-            ArcticStep::Name => {
-                ui.label(RichText::new(t!("accounts.name_explained")).color(p.muted));
-                ui.add_space(6.0);
-                field(ui, &mut a.name, "Steve", false, 16).request_focus();
-                let name = a.name.trim();
-                !name.is_empty()
-                    && name.len() <= 16
-                    && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-            }
-        };
-        if waiting_for_sign_in {
-            ui.add_space(6.0);
-            ui.label(RichText::new(t!("accounts.waiting_for_previous_sign_in")).color(p.muted));
-        } else if let Some(error) = &a.error {
+        ui.label(RichText::new(t!("accounts.name_explained")).color(p.muted));
+        ui.add_space(6.0);
+        field(ui, &mut self.arctic.name, "Steve", false, 16).request_focus();
+        let name = self.arctic.name.trim();
+        let ready = !name.is_empty()
+            && name.len() <= 16
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if let Some(error) = &self.arctic.error {
             ui.add_space(6.0);
             ui.label(RichText::new(error).color(p.error));
         }
         ui.add_space(10.0);
+        let mut back = false;
+        let mut go = false;
         widgets::row(ui, |ui| {
-            let back_label = if step == ArcticStep::Name {
-                t!("accounts.later")
+            back = widgets::button(ui, p, None, t!("accounts.later"), false).clicked();
+            let label = if self.arctic.error.is_some() {
+                t!("common.retry")
             } else {
-                t!("play.back")
+                t!("play.add")
             };
-            if widgets::button(ui, p, None, back_label, false).clicked() {
-                back = true;
-            }
-            let can_submit = ready && !busy && !waiting_for_sign_in;
-            let clicked = ui
-                .add_enabled_ui(can_submit, |ui| {
-                    let label = if a.error.is_some() {
-                        t!("common.retry")
-                    } else {
-                        action
-                    };
+            go = ui
+                .add_enabled_ui(ready && !busy, |ui| {
                     widgets::button(ui, p, None, label, true)
                 })
                 .inner
-                .clicked();
-            go = can_submit && (clicked || enter);
+                .clicked()
+                || ui.input(|i| i.key_pressed(egui::Key::Enter));
             if busy {
                 ui.spinner();
             }
         });
-        if let Some(next) = switch_to
-            && !busy
-        {
-            self.arctic.clear_form();
-            self.add_account = AddAccount::Arctic(next);
-            return;
-        }
         if back && !busy {
             self.arctic.clear_form();
-            self.add_account = match step {
-                ArcticStep::Totp | ArcticStep::EmailCode(_) | ArcticStep::ResetAsk => {
-                    AddAccount::Arctic(ArcticStep::SignIn)
-                }
-                ArcticStep::ResetCode => AddAccount::Arctic(ArcticStep::ResetAsk),
-                ArcticStep::Name => AddAccount::Closed,
-                ArcticStep::SignIn | ArcticStep::Create => AddAccount::Choose,
-            };
-            return;
-        }
-        if resend {
-            self.arctic_resend_code(Some(self.arctic.login.clone()));
-            return;
-        }
-        if !go {
-            return;
-        }
-        if step == ArcticStep::Name {
+            self.add_account = AddAccount::Closed;
+        } else if go && ready && !busy {
             #[cfg(feature = "offline-accounts")]
-            if self.arctic.info.is_some() {
+            {
                 self.arctic.busy = true;
                 self.arctic.error = None;
                 self.tasks
                     .arctic_add_name(self.arctic.name.trim().to_owned());
             }
-            return;
-        }
-        let a = &mut self.arctic;
-        let request = Request::start();
-        let code = Some(a.code.trim().to_owned());
-        let started = match step {
-            ArcticStep::SignIn => {
-                self.tasks
-                    .arctic_sign_in(request, a.login.clone(), a.password.clone(), None, None)
-            }
-            ArcticStep::Totp => {
-                self.tasks
-                    .arctic_sign_in(request, a.login.clone(), a.password.clone(), code, None)
-            }
-            ArcticStep::EmailCode(_) => {
-                self.tasks
-                    .arctic_sign_in(request, a.login.clone(), a.password.clone(), None, code)
-            }
-            ArcticStep::Create => {
-                let email = Some(a.email.trim().to_owned()).filter(|e| !e.is_empty());
-                let has_email = email.is_some();
-                let started =
-                    self.tasks
-                        .arctic_register(request, a.login.clone(), a.password.clone(), email);
-                if started && has_email {
-                    a.email_resend_at = Some(Instant::now() + RESEND_COOLDOWN);
-                }
-                started
-            }
-            ArcticStep::ResetAsk => {
-                a.reset_resend_at = Some(Instant::now() + RESEND_COOLDOWN);
-                self.tasks.arctic_reset_start(request, a.login.clone());
-                true
-            }
-            ArcticStep::ResetCode => self.tasks.arctic_reset_finish(
-                request,
-                a.login.clone(),
-                a.code.trim().to_owned(),
-                a.password.clone(),
-            ),
-            ArcticStep::Name => unreachable!(),
-        };
-        if started {
-            a.busy = true;
-            a.auth_request = Some(request);
-            a.error = None;
-            ui.ctx().request_repaint_after(
-                request.deadline().saturating_duration_since(Instant::now()),
-            );
         }
     }
 
@@ -1630,16 +1380,6 @@ impl ArcticApp {
     pub(crate) fn arctic_card(&mut self, ui: &mut egui::Ui) {
         let p = self.palette();
         let Some(info) = self.arctic.info.clone() else {
-            theme::card(p).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(
-                    RichText::new(t!("accounts.arctic_account"))
-                        .size(17.0)
-                        .strong()
-                        .color(p.text),
-                );
-                self.arctic_access_notice(ui, Access::Guest, t!("accounts.arctic_account_pitch"));
-            });
             return;
         };
         let mut change: Option<AccountChange> = None;
@@ -1882,11 +1622,11 @@ impl ArcticApp {
             self.arctic_sync_now(now);
         }
         if sign_out {
-            self.arctic_sign_out(false);
+            self.arctic_sign_out();
         }
     }
 
-    pub(super) fn arctic_sign_out(&mut self, switch_account: bool) {
+    fn arctic_sign_out(&mut self) {
         if self.arctic_name_change_busy() {
             return;
         }
@@ -1894,7 +1634,6 @@ impl ArcticApp {
         self.tasks.sync_generation.advance();
         self.arctic.busy = true;
         self.arctic.signing_out = true;
-        self.arctic.switch_account = switch_account;
         self.arctic.sync_request = None;
         let (logout, saved) =
             account::begin_sign_out(&self.dirs, &arctic_core::cosmetics::base_url());

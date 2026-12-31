@@ -353,3 +353,70 @@ fn header_heights_that_wrap_when_doubled_are_refused() {
         assert!(decode(&png_with_header_size(w, h)).is_err(), "{w}x{h}");
     }
 }
+
+#[test]
+fn local_look_only_marks_selected_library_images_for_this_profile() {
+    use super::local::LocalLook;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let dir = Library::dir(root);
+    let cd = super::capes::dir(root);
+    let mut lib = Library::default();
+    let bytes = png(64, 64, |_, _| [55, 44, 33, 255]);
+    let skin = lib.add(&dir, "Fixture", &bytes, None).unwrap();
+    let cape = super::capes::save(&cd, &png(64, 32, |_, _| [80, 70, 60, 255])).unwrap();
+    let look = LocalLook {
+        skin: Some(skin.id.clone()),
+        cape: Some(cape.clone()),
+    };
+    look.save(root).unwrap();
+    assert_eq!(LocalLook::load(root).unwrap(), look);
+    assert_eq!(
+        LocalLook::load(&root.join("other")).unwrap(),
+        LocalLook::default()
+    );
+    for expected in [true, false] {
+        assert_eq!(
+            Library::for_game(&dir).unwrap().contains("\"local\":true"),
+            expected
+        );
+        assert_eq!(
+            super::capes::for_game(&cd)
+                .unwrap()
+                .contains("\"local\":true"),
+            expected
+        );
+        LocalLook::default().save(root).unwrap();
+    }
+    assert_eq!(Library::read_png(&dir, &skin.id).unwrap(), bytes);
+    assert!(super::capes::read(&cd, &cape).is_ok());
+}
+
+#[test]
+fn older_local_cape_preserves_the_normal_menu_and_missing_selection_is_ignored() {
+    use super::local::LocalLook;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let dir = super::capes::dir(root);
+    for i in 0..34u8 {
+        super::capes::save(&dir, &png(64, 32, |_, _| [i, 33, 44, 255])).unwrap();
+    }
+    let rows = || -> Vec<serde_json::Value> {
+        serde_json::from_str(&super::capes::for_game(&dir).unwrap()).unwrap()
+    };
+    let original = rows();
+    assert_eq!(original.len(), 32);
+    let hash = super::capes::list(&dir).pop().unwrap();
+    LocalLook {
+        skin: None,
+        cape: Some(hash.clone()),
+    }
+    .save(root)
+    .unwrap();
+    let selected = rows();
+    assert_eq!(&selected[..32], original.as_slice());
+    assert_eq!(selected[32]["hash"], hash);
+    assert_eq!(selected[32]["local"], true);
+    super::capes::remove(&dir, &hash).unwrap();
+    assert_eq!(rows(), original);
+}

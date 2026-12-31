@@ -514,7 +514,7 @@ impl ArcticApp {
             ui,
             p,
             t!("play.add_your_account"),
-            t!("accounts.onboarding_pick"),
+            t!("accounts.local_pick"),
         );
         ui.add_space(12.0);
         if let Some(account) = self.accounts.active() {
@@ -539,19 +539,6 @@ impl ArcticApp {
             }
             return;
         }
-        if option_tile(
-            ui,
-            p,
-            Icon::Star,
-            t!("accounts.arctic_account"),
-            t!("accounts.arctic_account_tile"),
-            true,
-            false,
-        ) {
-            self.arctic.error = None;
-            self.add_account = AddAccount::Arctic(crate::ui::ArcticStep::Create);
-        }
-        ui.add_space(6.0);
         let note = if self.msa_configured {
             t!("play.opens_your_browser_or_gives_you_a_code_to")
         } else {
@@ -576,7 +563,7 @@ impl ArcticApp {
                 p,
                 Icon::User,
                 t!("accounts.play_as_a_guest"),
-                t!("accounts.guest_tile"),
+                t!("accounts.offline"),
                 true,
                 false,
             ) {

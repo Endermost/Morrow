@@ -63,12 +63,21 @@ pub fn read(dir: &Path, hash: &str) -> Result<Vec<u8>> {
 pub fn for_game(dir: &Path) -> Result<String> {
     use base64::Engine as _;
     let mut out = Vec::new();
-    for hash in list(dir).into_iter().take(32) {
+    let selected = super::local::LocalLook::for_library(dir).cape;
+    // Preserve all 32 menu slots. An older selection is for rendering only.
+    for (index, hash) in list(dir).into_iter().enumerate() {
+        if index >= 32 && selected.as_ref() != Some(&hash) {
+            continue;
+        }
         if let Ok(bytes) = read(dir, &hash) {
-            out.push(serde_json::json!({
+            let mut row = serde_json::json!({
                 "hash": hash,
                 "png": base64::engine::general_purpose::STANDARD.encode(&bytes),
-            }));
+            });
+            if selected.as_ref() == Some(&hash) {
+                row["local"] = true.into();
+            }
+            out.push(row);
         }
     }
     serde_json::to_string(&out).map_err(|e| Error::Other(e.to_string()))

@@ -4,8 +4,7 @@ use arctic_core::arctic_account::AccountInfo;
 use arctic_core::auth::Account;
 use eframe::egui::{self, RichText};
 
-use crate::app::{AddAccount, ArcticApp};
-use crate::ui::ArcticStep;
+use crate::app::ArcticApp;
 use crate::{t, widgets};
 
 const TIMEOUT: Duration = Duration::from_secs(25);
@@ -153,13 +152,6 @@ impl Access {
 }
 
 impl ArcticApp {
-    pub(super) fn open_arctic_auth(&mut self, step: ArcticStep) {
-        if !self.arctic.busy {
-            self.arctic.clear_form();
-            self.add_account = AddAccount::Arctic(step);
-        }
-    }
-
     /// Returns true when the player asks the calling page to retry its request.
     pub(super) fn arctic_access_notice(
         &mut self,
@@ -171,28 +163,6 @@ impl ArcticApp {
         match state {
             Access::Guest => {
                 ui.label(RichText::new(message).color(p.muted));
-                widgets::row(ui, |ui| {
-                    if self.arctic.info.is_some() {
-                        if ui
-                            .add_enabled_ui(!self.arctic_name_change_busy(), |ui| {
-                                widgets::button(ui, p, None, t!("play.switch_account"), true)
-                            })
-                            .inner
-                            .clicked()
-                        {
-                            self.arctic_sign_out(true);
-                        }
-                    } else {
-                        if widgets::button(ui, p, None, t!("accounts.sign_in"), true).clicked() {
-                            self.open_arctic_auth(ArcticStep::SignIn);
-                        }
-                        if widgets::button(ui, p, None, t!("accounts.create_account"), false)
-                            .clicked()
-                        {
-                            self.open_arctic_auth(ArcticStep::Create);
-                        }
-                    }
-                });
             }
             Access::Loading => {
                 ui.horizontal(|ui| {

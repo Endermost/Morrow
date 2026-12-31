@@ -426,6 +426,35 @@ public final class Looks {
 		platform.registerTexture(hash, png, false);
 	}
 
+	// Registered textures are local-only. Never put these overrides into the
+	// published look cache or use them to construct a server edit.
+	private volatile LauncherSkins.Skin localSkin;
+	private volatile String localCape;
+
+	void localSkin(LauncherSkins.Skin skin) {
+		if (skin != null) {
+			ready.putIfAbsent(skin.texture, 1);
+		}
+		localSkin = skin;
+	}
+
+	void localCape(String cape) {
+		localCape = cape;
+	}
+
+	static Look overlayLocal(Look base, LauncherSkins.Skin skin, String cape, long now) {
+		if (skin == null && cape == null) {
+			return base;
+		}
+		if (base == null) {
+			return new Look(skin == null ? null : skin.texture, skin != null && skin.slim, cape,
+					java.util.Collections.<String>emptyList(), false, now);
+		}
+		return new Look(skin == null ? base.skin : skin.texture, skin == null ? base.slim : skin.slim,
+				cape == null ? base.cape : cape, base.cosmetics, base.arctic, base.fetched, base.fits,
+				base.badgeStyle, base.badgeRole);
+	}
+
 	/** Register one of the player's own uploaded capes from the launcher library. */
 	public void registerOwnCape(String hash, byte[] png) {
 		capes.add(hash);
@@ -597,6 +626,9 @@ public final class Looks {
 			want(player);
 		} else if (now - look.fetched > ttl) {
 			refresh(player);
+		}
+		if (mine) {
+			look = overlayLocal(look, localSkin, localCape, now);
 		}
 		// Hovering a cosmetic in the Looks menu: shown on you, only here.
 		java.util.List<String> trying = tryOn;

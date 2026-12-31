@@ -4,6 +4,7 @@
 pub mod api;
 pub mod capes;
 pub mod gif_cape;
+pub mod local;
 pub mod optifine;
 
 use std::fs;
@@ -400,17 +401,22 @@ impl Library {
     pub fn for_game(dir: &Path) -> Result<String> {
         use base64::Engine as _;
         let library = Self::load(dir)?;
+        let selected = local::LocalLook::for_library(dir).skin;
         let list: Vec<serde_json::Value> = library
             .skins
             .iter()
             .filter_map(|skin| {
                 let png = Self::read_png(dir, &skin.id).ok()?;
-                Some(serde_json::json!({
+                let mut row = serde_json::json!({
                     "id": skin.id,
                     "name": skin.name,
                     "slim": skin.variant == Variant::Slim,
                     "png": base64::engine::general_purpose::STANDARD.encode(png),
-                }))
+                });
+                if selected.as_ref() == Some(&skin.id) {
+                    row["local"] = true.into();
+                }
+                Some(row)
             })
             .collect();
         Ok(serde_json::Value::Array(list).to_string())

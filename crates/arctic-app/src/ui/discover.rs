@@ -377,11 +377,7 @@ impl ArcticApp {
         ui.label(RichText::new(t!(ABUSE)).small().color(p.muted));
         ui.add_space(10.0);
         let Some(key) = self.active_player_session() else {
-            self.arctic_access_notice(
-                ui,
-                AccountAccess::Guest,
-                t!("instances.sign_in_to_list_your_server"),
-            );
+            self.arctic_access_notice(ui, AccountAccess::Guest, t!("accounts.local_listing"));
             if !matches!(self.add_account, crate::app::AddAccount::Closed)
                 || self.tab == crate::app::Tab::Accounts
             {

@@ -109,11 +109,7 @@ impl ArcticApp {
                 t!("accounts.add_name"),
                 tf!("accounts.signed_in_to", login = info.login),
             )),
-            Some(_) => None,
-            None => Some((
-                t!("accounts.arctic_account"),
-                t!("accounts.arctic_account_tile").to_owned(),
-            )),
+            _ => None,
         };
         let arctic_desc = arctic.as_ref().map(|(_, d)| d.clone()).unwrap_or_default();
         #[cfg_attr(not(feature = "offline-accounts"), allow(unused_mut))]
@@ -151,7 +147,7 @@ impl ArcticApp {
                 Choice::Offline,
                 Icon::User,
                 t!("accounts.play_as_a_guest"),
-                t!("accounts.guest_tile"),
+                t!("accounts.offline"),
                 None,
             ));
         }
@@ -168,11 +164,7 @@ impl ArcticApp {
                 match choice {
                     Choice::Arctic => {
                         self.arctic.error = None;
-                        self.add_account = AddAccount::Arctic(if self.arctic.info.is_some() {
-                            crate::ui::ArcticStep::Name
-                        } else {
-                            crate::ui::ArcticStep::SignIn
-                        });
+                        self.add_account = AddAccount::Arctic(crate::ui::ArcticStep::Name);
                     }
                     Choice::Browser => self.start_login(true),
                     Choice::Code => self.start_login(false),
@@ -260,7 +252,7 @@ impl ArcticApp {
         self.toasts.push(
             Kind::Success,
             tf!("play.added", username = account.username),
-            t!("accounts.guest_no_cosmetics_or_friends"),
+            t!("accounts.guest"),
         );
         self.accounts.upsert(account);
         self.save_accounts();

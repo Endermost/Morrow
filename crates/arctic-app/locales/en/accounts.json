@@ -1,4 +1,7 @@
 {
+  "accounts.local_listing": "Server listings require an eligible account.",
+  "accounts.local_pick": "Choose an account or skip this step for now.",
+  "accounts.local_friends": "Friends are unavailable for guests.",
   "accounts.accounts": "Accounts",
   "accounts.add": "Add",
   "accounts.add_account": "Add account",

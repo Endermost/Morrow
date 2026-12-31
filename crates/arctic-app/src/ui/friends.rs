@@ -434,7 +434,7 @@ impl ArcticApp {
         let Some(account) = self.accounts.active().filter(|a| a.on_arctic()).cloned() else {
             theme::card(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                self.arctic_access_notice(ui, Access::Guest, t!("accounts.guests_have_no_friends"));
+                self.arctic_access_notice(ui, Access::Guest, t!("accounts.local_friends"));
             });
             return;
         };

@@ -195,14 +195,19 @@ public final class LauncherSkins {
 
 	private List<Skin> parse(JsonElement reply) throws Exception {
 		List<Skin> out = new ArrayList<Skin>();
+		Skin selected = null;
 		if (reply == null || !reply.isJsonArray()) {
 			return out;
 		}
 		for (JsonElement e : reply.getAsJsonArray()) {
-			if (!e.isJsonObject() || out.size() >= MAX_SKINS) {
+			if (!e.isJsonObject()) {
 				continue;
 			}
 			JsonObject o = e.getAsJsonObject();
+			boolean local = selected == null && o.has("local") && o.get("local").getAsBoolean();
+			if (out.size() >= MAX_SKINS && !local) {
+				continue;
+			}
 			String id = Looks.stringField(o, "id");
 			String png = Looks.stringField(o, "png");
 			if (id == null || png == null) {
@@ -215,7 +220,7 @@ public final class LauncherSkins {
 				continue;
 			}
 			String texture = sha1(bytes);
-			ArcticClient.looks().registerOwn(texture, bytes);
+			ArcticClient.looks().registerOwn(texture, local ? SkinFormat.modern(bytes) : bytes);
 			ArcticClient.looks().studio().remember(texture, bytes);
 			String name = Looks.stringField(o, "name");
 			if (name == null || name.isEmpty()) {
@@ -224,8 +229,15 @@ public final class LauncherSkins {
 				name = name.substring(0, MAX_NAME);
 			}
 			JsonElement slim = o.get("slim");
-			out.add(new Skin(id, name, slim != null && slim.isJsonPrimitive() && slim.getAsBoolean(), texture));
+			Skin entry = new Skin(id, name, slim != null && slim.isJsonPrimitive() && slim.getAsBoolean(), texture);
+			if (out.size() < MAX_SKINS) {
+				out.add(entry);
+			}
+			if (local) {
+				selected = entry;
+			}
 		}
+		ArcticClient.looks().localSkin(selected);
 		return Collections.unmodifiableList(out);
 	}
 
@@ -240,14 +252,19 @@ public final class LauncherSkins {
 
 	private List<String> parseCapes(JsonElement reply) {
 		List<String> out = new ArrayList<String>();
+		String selected = null;
 		if (reply == null || !reply.isJsonArray()) {
 			return out;
 		}
 		for (JsonElement e : reply.getAsJsonArray()) {
-			if (!e.isJsonObject() || out.size() >= 32) {
+			if (!e.isJsonObject()) {
 				continue;
 			}
 			JsonObject o = e.getAsJsonObject();
+			boolean local = selected == null && o.has("local") && o.get("local").getAsBoolean();
+			if (out.size() >= 32 && !local) {
+				continue;
+			}
 			String hash = Looks.stringField(o, "hash");
 			String png = Looks.stringField(o, "png");
 			if (hash == null || hash.length() != 40 || png == null) {
@@ -260,8 +277,14 @@ public final class LauncherSkins {
 				continue;
 			}
 			ArcticClient.looks().registerOwnCape(hash, bytes);
-			out.add(hash);
+			if (out.size() < 32) {
+				out.add(hash);
+			}
+			if (local && Looks.isHash(hash)) {
+				selected = hash;
+			}
 		}
+		ArcticClient.looks().localCape(selected);
 		return Collections.unmodifiableList(out);
 	}
 
