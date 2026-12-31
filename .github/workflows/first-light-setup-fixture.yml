@@ -1,0 +1,38 @@
+name: First Light setup fixture
+on:
+  push:
+    branches: [qa/first-light-setup-70b17a11]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Test the isolated x64 installer with an inert local payload
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = '70b17a11603706f9dee87793550c8020447f1adc'
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q FETCH_HEAD -- packaging/morrow-windows crates/arctic-app/assets/morrow LICENSE THIRD_PARTY_NOTICES
+          if ($LASTEXITCODE) {throw 'Packaging sources missing'}
+          $root = (Get-Location).Path
+          $dir = Join-Path $root 'packaging\morrow-windows'
+          $dummy = Join-Path $env:RUNNER_TEMP 'payload.txt'
+          [IO.File]::WriteAllText($dummy,'Inert Morrow installer fixture. No launcher or game.')
+          & "$dir\Build-Installer.ps1" -SourceRoot $root -Launcher $dummy -FixtureOnly
+          if ($LASTEXITCODE) {throw 'Fixture failed'}
+          foreach ($name in 'FixtureQA.exe','Uninstall.exe') {
+            $file = Join-Path "$dir\FixturePackaging" $name
+            $bytes = [IO.File]::ReadAllBytes($file)
+            $pe = [BitConverter]::ToInt32($bytes,60)
+            if ([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664) {throw 'Expected AMD64'}
+            $info = (Get-Item $file).VersionInfo
+            if ($info.CompanyName -ne 'Endermost' -or $info.FileVersion -ne '0.1.0.3') {throw 'Unexpected branding'}
+            Write-Host "PASS $name AMD64 $($info.CompanyName) $($info.FileVersion)"
+            Get-FileHash $file -Algorithm SHA256 | Format-List
+          }
