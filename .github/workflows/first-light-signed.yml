@@ -1,0 +1,119 @@
+name: First Light signed updater packaging QA
+on:
+  push:
+    branches: [qa/first-light-signed-21cd74dc]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 70
+    steps:
+      - name: Test the isolated x64 installer without publishing artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = '21cd74dc08af67724ade268bb4ca772f59cae345'
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE -or $env:ARCTIC_MSA_CLIENT_ID) {throw 'Invalid environment'}
+          $root = (Get-Location).Path
+          $dir = "$root\packaging\morrow-windows"
+          $env:CARGO_PROFILE_RELEASE_LTO='false'
+          $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='16'
+          $env:CARGO_PROFILE_RELEASE_OPT_LEVEL='2'
+          rustup toolchain install 1.95.0 --profile minimal
+          if ($LASTEXITCODE) {throw 'Rust toolchain unavailable'}
+          $env:RUSTUP_TOOLCHAIN='1.95.0'
+          cargo fetch --quiet --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) {throw 'Locked dependencies unavailable'}
+          & "$dir\Build-Pinned-Release.ps1" -SourceRoot $root -OutputDir "$env:RUNNER_TEMP"
+          $launch="$env:RUNNER_TEMP\Morrow-windows-x64.exe"
+          & "$dir\Build-Installer.ps1" -SourceRoot $root -Launcher $launch
+          if ($LASTEXITCODE) {throw 'Packaging failed'}
+          $setup="$dir\Morrow-Setup-0.1.0-alpha.3.exe"
+          foreach ($file in $launch,$setup,"$dir\Packaging\Uninstall.exe") {
+            $bytes=[IO.File]::ReadAllBytes($file)
+            $pe=[BitConverter]::ToInt32($bytes,60)
+            if ([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664) {throw 'Expected AMD64'}
+            $item=Get-Item $file
+            Write-Host "AMD64 $($item.Name) $($item.Length) $((Get-FileHash $file).Hash) $($item.VersionInfo.CompanyName)"
+          }
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class DialogQA {
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string caption);
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent, int id);
+            [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr handle);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr handle, uint msg, IntPtr w, IntPtr l);
+          }
+          '@
+          function Invoke-DialogButton($proc,$label) {
+            for($i=0;$i -lt 80;$i++){
+              Start-Sleep -Milliseconds 500
+              $proc.Refresh()
+              if($proc.HasExited){throw 'Dialog exited early'}
+              $handle=$proc.MainWindowHandle
+              if(!$handle.ToInt64()){continue}
+              if($label -eq 'Yes'){
+                $button=[DialogQA]::GetDlgItem($handle,6)
+              } else {
+                if($proc.MainWindowTitle -ne 'Morrow by Endermost - Setup'){continue}
+                $button=[DialogQA]::FindWindowEx($handle,[IntPtr]::Zero,$null,$label)
+              }
+              if($button.ToInt64() -and [DialogQA]::IsWindowEnabled($button)){
+                Write-Host "Invoking $label on $($proc.MainWindowTitle)"
+                if(![DialogQA]::PostMessage($button,245,[IntPtr]::Zero,[IntPtr]::Zero)){throw 'Button click failed'}
+                return
+              }
+            }
+            throw "Missing $label"
+          }
+          $folder="$env:LOCALAPPDATA\Programs\Morrow"
+          $exe="$folder\Morrow.exe"
+          if(Test-Path $folder){throw 'Requires fresh VM'}
+          $p=Start-Process $setup -PassThru
+          Invoke-DialogButton $p 'Install Morrow'
+          Invoke-DialogButton $p 'Finish'
+          if(!$p.WaitForExit(10000) -or (Get-FileHash $exe).Hash -ne (Get-FileHash $launch).Hash){throw 'Install failed'}
+          $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'Morrow.lnk'
+          if((New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -ne $exe){throw 'Wrong shortcut'}
+          Write-Host 'PASS installed via GUI'
+          try {
+            $env:MORROW_DATA_DIR="$env:RUNNER_TEMP\isolated-profile"
+            $data="$env:MORROW_DATA_DIR\profiles\default"
+            New-Item -ItemType Directory "$data\instances\example" -Force | Out-Null
+            [IO.File]::WriteAllText("$env:MORROW_DATA_DIR\profiles.json",'{"active":"default","profiles":[{"id":"default","name":"Test","color":[123,200,251],"created":1798671558}]}')
+            [IO.File]::WriteAllText("$data\settings.json",'{"auto_install_updates":false,"discord_presence":false,"tray":false,"intro":false,"crash_reports":"never"}')
+            [IO.File]::WriteAllText("$data\instances\example\sentinel.txt",'unchanged')
+            $archive="$env:RUNNER_TEMP\graphics.7z"
+            curl.exe --fail -sSL --retry 2 -o $archive 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z'
+            if(!$LASTEXITCODE -and (Get-FileHash $archive).Hash -eq '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1'){
+              7z e $archive "-o$folder" x64/opengl32.dll x64/libgallium_wgl.dll
+              if($LASTEXITCODE){throw 'Graphics driver extraction failed'}
+              Write-Host 'Using QA-only SHA-verified Mesa graphics fallback'
+            }
+            $rule=New-NetFirewallRule -DisplayName MorrowTest -Program $exe -Direction Outbound -Action Block -Profile Any
+            if(!$rule -or (Get-NetFirewallProfile | Where-Object Enabled -ne 'True') -or !(Get-NetFirewallRule -PolicyStore ActiveStore -Name $rule.Name)){throw 'Cannot guarantee isolation'}
+            Start-Process $link
+            Start-Sleep 3
+            $app=Get-Process Morrow | Where-Object Path -eq $exe | Select-Object -First 1
+            Start-Sleep 18
+            $app.Refresh()
+            if($app.HasExited -or !$app.Responding -or $app.MainWindowTitle -notlike '*Morrow*'){throw 'No responsive Morrow window'}
+            Write-Host "PASS responsive $($app.MainWindowTitle)"
+          } finally {
+            Get-Process Morrow -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | Stop-Process -Force
+            $u=Start-Process "$folder\Uninstall.exe" -PassThru
+            Invoke-DialogButton $u 'Yes'
+            Start-Sleep 8
+            if((Test-Path $exe) -or (Test-Path $link)){throw 'Removal failed'}
+            Write-Host 'PASS GUI uninstall'
+            $prefs=Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
+            if($prefs.auto_install_updates -ne $false -or $prefs.discord_presence -ne $false -or (Get-Content "$data\instances\example\sentinel.txt") -ne 'unchanged'){throw 'Profile preservation failed'}
+            Write-Host 'PASS opt out and instance fixture retained'
+          }
