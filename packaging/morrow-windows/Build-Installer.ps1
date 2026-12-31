@@ -28,7 +28,17 @@ $src=Join-Path $root 'Setup.cs'
 $ico=Join-Path $srcRoot 'crates\arctic-app\assets\morrow\morrow.ico'
 $logo=Join-Path $srcRoot 'crates\arctic-app\assets\morrow\morrow-symbol-dark.png'
 $license=Join-Path $srcRoot 'LICENSE'
-$notices=Join-Path $srcRoot 'THIRD_PARTY_NOTICES'
+$notices=Join-Path $stage 'THIRD_PARTY_NOTICES'
+$files=@('THIRD_PARTY_NOTICES','NOTICE-EMOTES.md','mod/forge/NOTICE',
+  'mod/versions/fabric/src/main/resources/resourcepacks/smooth_font/OFL.txt',
+  'crates/arctic-app/assets/fonts/DejaVu-LICENSE.txt','crates/arctic-app/assets/fonts/Noto-OFL.txt',
+  'crates/arctic-app/assets/fonts/OFL-Bricolage.txt','crates/arctic-app/assets/fonts/OFL-InstrumentSans.txt')
+$parts=foreach($file in $files){
+  $text=[IO.File]::ReadAllText((Join-Path $srcRoot $file))
+  if(!$text.Trim()){throw "Missing notice: $file"}
+  "$file`r`n$text"
+}
+[IO.File]::WriteAllText($notices,($parts -join "`r`n`r`n"),$utf)
 $source=Join-Path $root 'SOURCE.txt'
 $un=Join-Path $stage 'Uninstall.exe'
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /define:UNINSTALLER "/win32icon:$ico" "/out:$un" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll $src $payload
