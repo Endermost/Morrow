@@ -3576,6 +3576,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "ureq",
+ "uuid 1.26.1",
  "windows-sys 0.61.2",
 ]
 

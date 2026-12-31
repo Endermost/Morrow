@@ -27,3 +27,4 @@ morrow-update-fixture = ["morrow-signed-updates", "qa-fixture"]
 
 [dev-dependencies]
 log = "0.4.34"
+uuid = { version = "1.26.1", features = ["v4"] }

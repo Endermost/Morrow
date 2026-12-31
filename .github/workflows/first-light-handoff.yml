@@ -1,7 +1,7 @@
 name: First Light signed update handoff
 on:
   push:
-    branches: [qa/first-light-update-handoff]
+    branches: [qa/first-light-handoff-uuid]
 permissions: {}
 jobs:
   fixture:
