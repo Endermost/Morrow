@@ -417,6 +417,17 @@ impl ArcticApp {
         });
 
         section(ui, p, "settings.updates", |ui| {
+            if !arctic_core::update::updates_enabled() && !arctic_core::update::managed_by_flatpak() {
+                if crate::morrow_updates::configured() {
+                    ui.label("Morrow alpha release updates");
+                    ui.checkbox(&mut s.auto_install_updates, t!("settings.install_updates_automatically"))
+                        .on_hover_text("Signed updates download while Morrow is idle and apply on the next normal launch. Worlds and settings stay local.");
+                    ui.label(RichText::new("Updates are verified using Morrow's own signing key. No restart while a game is running.").small().color(p.muted));
+                } else {
+                    ui.label(RichText::new("Automatic updates are available only in a configured, installed Morrow release.").small().color(p.muted));
+                }
+                return;
+            }
             if arctic_core::update::managed_by_flatpak() {
                 ui.label(t!("settings.updates_are_managed_by_your_linux_software"));
                 ui.checkbox(

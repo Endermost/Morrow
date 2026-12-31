@@ -145,6 +145,16 @@ impl ArcticApp {
             ui.label(t!("nav.updates_are_managed_by_your_linux_software"));
             return;
         }
+        if !arctic_core::update::updates_enabled() {
+            ui.label(if !crate::morrow_updates::configured() {
+                "Signed updates require an installed Morrow release."
+            } else if self.settings.auto_install_updates {
+                "Morrow checks for signed alpha updates while idle and applies them on the next normal launch."
+            } else {
+                "Automatic Morrow updates are off. Enable them in Settings."
+            });
+            return;
+        }
         let p = self.palette();
         let busy = matches!(
             self.update,
