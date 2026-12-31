@@ -1,0 +1,92 @@
+name: First Light native packaging
+on:
+  push:
+    branches: [qa/first-light-native-f3a713cf]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 70
+    steps:
+      - name: Test the isolated x64 installer without publishing artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = 'ad1edf9294299dd5cd000c10ca90dbdb444b3f35'
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE -or $env:ARCTIC_MSA_CLIENT_ID) {throw 'Invalid environment'}
+          $root = (Get-Location).Path
+          $dir = "$root\packaging\morrow-windows"
+          $env:CARGO_PROFILE_RELEASE_LTO='false'
+          $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='16'
+          $env:CARGO_PROFILE_RELEASE_OPT_LEVEL='2'
+          rustup toolchain install 1.95.0 --profile minimal
+          if ($LASTEXITCODE) {throw 'Rust toolchain unavailable'}
+          $env:RUSTUP_TOOLCHAIN='1.95.0'
+          cargo fetch --quiet --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) {throw 'Locked dependencies unavailable'}
+          cargo build --release --offline --locked --target x86_64-pc-windows-msvc -p arctic-app
+          if ($LASTEXITCODE) {throw 'Build failed'}
+          $launch="$env:RUNNER_TEMP\Morrow-windows-x64.exe"
+          Copy-Item target\x86_64-pc-windows-msvc\release\arctic-launcher.exe $launch
+          & "$dir\Build-Installer.ps1" -SourceRoot $root -Launcher $launch
+          if ($LASTEXITCODE) {throw 'Packaging failed'}
+          $setup="$dir\Morrow-Setup-0.1.0-alpha.3.exe"
+          foreach ($file in $launch,$setup,"$dir\Packaging\Uninstall.exe") {
+            $bytes=[IO.File]::ReadAllBytes($file)
+            $pe=[BitConverter]::ToInt32($bytes,60)
+            if ([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664) {throw 'Expected AMD64'}
+            $item=Get-Item $file
+            Write-Host "AMD64 $($item.Name) $($item.Length) $((Get-FileHash $file).Hash) $($item.VersionInfo.CompanyName)"
+          }
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          function Invoke-DialogButton($proc,$label) {
+            for($i=0;$i -lt 60;$i++){
+              Start-Sleep -Milliseconds 500
+              $proc.Refresh()
+              if($proc.HasExited){throw 'Dialog exited early'}
+              if(!$proc.MainWindowHandle.ToInt64()){continue}
+              $window=[Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
+              $condition=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$label)
+              $button=$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)
+              if($button -and $button.Current.IsEnabled){
+                Write-Host "Invoking $label on $($proc.MainWindowTitle)"
+                $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                return
+              }
+            }
+            throw "Missing $label"
+          }
+          $folder="$env:LOCALAPPDATA\Programs\Morrow"
+          $exe="$folder\Morrow.exe"
+          if(Test-Path $folder){throw 'Requires fresh VM'}
+          $p=Start-Process $setup -PassThru
+          Invoke-DialogButton $p 'Install Morrow'
+          Invoke-DialogButton $p 'Finish'
+          if(!$p.WaitForExit(10000) -or (Get-FileHash $exe).Hash -ne (Get-FileHash $launch).Hash){throw 'Install failed'}
+          $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'Morrow.lnk'
+          if((New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -ne $exe){throw 'Wrong shortcut'}
+          Write-Host 'PASS installed via GUI'
+          try {
+            $env:ARCTIC_DATA_DIR="$env:RUNNER_TEMP\isolated-profile"
+            New-Item -ItemType Directory $env:ARCTIC_DATA_DIR | Out-Null
+            $rule=New-NetFirewallRule -DisplayName MorrowTest -Program $exe -Direction Outbound -Action Block -Profile Any
+            if(!$rule -or (Get-NetFirewallProfile | Where-Object Enabled -ne 'True') -or !(Get-NetFirewallRule -PolicyStore ActiveStore -Name $rule.Name)){throw 'Cannot guarantee isolation'}
+            $app=Start-Process $link -PassThru
+            Start-Sleep 18
+            $app.Refresh()
+            if($app.HasExited -or !$app.Responding -or $app.MainWindowTitle -notlike '*Morrow*'){throw 'No responsive Morrow window'}
+            Write-Host "PASS responsive $($app.MainWindowTitle)"
+          } finally {
+            Get-Process Morrow -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | Stop-Process -Force
+            $u=Start-Process "$folder\Uninstall.exe" -PassThru
+            Invoke-DialogButton $u 'Yes'
+            Start-Sleep 8
+            if((Test-Path $exe) -or (Test-Path $link)){throw 'Removal failed'}
+            Write-Host 'PASS GUI uninstall'
+          }
