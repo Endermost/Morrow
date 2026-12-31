@@ -1,0 +1,94 @@
+name: First Light installer controls QA
+on:
+  push:
+    branches: [qa/first-light-dialog]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - name: Exercise real setup buttons with inert payload
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $pin = '21cd74dc08af67724ade268bb4ca772f59cae345'
+          git init -q .
+          git -c credential.helper= fetch --no-tags --depth=1 https://github.com/Endermost/Morrow.git $pin
+          if ($LASTEXITCODE -or (git rev-parse FETCH_HEAD) -ne $pin) {throw 'Unexpected source'}
+          git checkout -q --detach FETCH_HEAD
+          if ($LASTEXITCODE) {throw 'Unexpected checkout'}
+          $root=$pwd.Path
+          $dir="$root\packaging\morrow-windows"
+          $launch="$env:RUNNER_TEMP\InertQA.exe"
+          $src="$env:RUNNER_TEMP\InertQA.cs"
+          @'
+          using System.Reflection;
+          [assembly: AssemblyTitle("INERT INSTALLER QA ONLY")]
+          [assembly: AssemblyProduct("Morrow")]
+          [assembly: AssemblyCompany("Endermost")]
+          [assembly: AssemblyInformationalVersion("0.1.0-alpha.3")]
+          class InertQA { static void Main(){ } }
+          '@ | Set-Content $src
+          & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /target:winexe /platform:x64 "/out:$launch" $src
+          if($LASTEXITCODE){throw 'Inert fixture failed'}
+          & "$dir\Build-Installer.ps1" -SourceRoot $root -Launcher $launch
+          if($LASTEXITCODE){throw 'Setup failed'}
+          $setup="$dir\Morrow-Setup-0.1.0-alpha.3.exe"
+          $folder="$env:LOCALAPPDATA\Programs\Morrow"
+          if(Test-Path $folder){throw 'Expected fresh runner'}
+          Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition @'
+          using System;
+          using System.Windows.Forms;
+          using System.Reflection;
+          using System.Runtime.InteropServices;
+          public class SetupTest {
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent, int id);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr handle, uint msg, IntPtr w, IntPtr l);
+            public static void Exercise(string file){
+              var app=Assembly.LoadFile(file);
+              var t=new Timer{Interval=350};
+              int clicks=0,tries=0;
+              t.Tick+=(a,b)=>{
+                if(++tries>80)Environment.Exit(12);
+                if(Application.OpenForms.Count!=1)return;
+                var form=Application.OpenForms[0];
+                if(form.Text!="Morrow by Endermost - Setup")return;
+                foreach(Control control in form.Controls){
+                  var button=control as Button;
+                  if(button!=null && button.Enabled && button.Visible && button.Text==(clicks==0?"Install Morrow":"Finish")){
+                    Console.WriteLine("QA clicking "+button.Text);
+                    clicks++;
+                    button.PerformClick();
+                    return;
+                  }
+                }
+              };
+              t.Start();
+              app.EntryPoint.Invoke(null,new object[]{new string[0]});
+              t.Stop();
+              if(clicks!=2)throw new Exception("Setup flow incomplete");
+            }
+          }
+          '@
+          [SetupTest]::Exercise($setup)
+          $exe="$folder\Morrow.exe"
+          $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'Morrow.lnk'
+          if((Get-FileHash $exe).Hash -ne (Get-FileHash $launch).Hash -or (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -ne $exe){throw 'Invalid install'}
+          $reg='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Morrow'
+          if((Get-ItemProperty $reg).DisplayVersion -ne '0.1.0-alpha.3'){throw 'Registration failed'}
+          Write-Host 'PASS real installer entry, controls, shortcut, HKCU, inert payload'
+          Set-Content "$folder\user-test.txt" 'keep me'
+          $u=Start-Process "$folder\Uninstall.exe" -PassThru
+          for($i=0;$i -lt 40;$i++){
+            Start-Sleep -Milliseconds 250
+            $u.Refresh()
+            if(!$u.MainWindowHandle.ToInt64()){continue}
+            $button=[SetupTest]::GetDlgItem($u.MainWindowHandle,6)
+            if($button.ToInt64() -and [SetupTest]::PostMessage($button,245,[IntPtr]::Zero,[IntPtr]::Zero)){break}
+          }
+          Start-Sleep 7
+          if((Test-Path $exe) -or (Test-Path $link) -or (Test-Path $reg) -or (Get-Content "$folder\user-test.txt") -ne 'keep me'){throw 'Uninstall verification failed'}
+          Write-Host 'PASS GUI uninstall, HKCU cleanup, unrelated file preserved'
