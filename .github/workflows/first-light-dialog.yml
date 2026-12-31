@@ -1,7 +1,7 @@
 name: First Light installer controls QA
 on:
   push:
-    branches: [qa/first-light-dialog]
+    branches: [qa/first-light-dialog-idle]
 permissions: {}
 jobs:
   fixture:
@@ -66,7 +66,7 @@ jobs:
                   }
                 }
               };
-              t.Start();
+              Application.Idle+=(sender,args)=>{if(!t.Enabled)t.Start();};
               app.EntryPoint.Invoke(null,new object[]{new string[0]});
               t.Stop();
               if(clicks!=2)throw new Exception("Setup flow incomplete");
