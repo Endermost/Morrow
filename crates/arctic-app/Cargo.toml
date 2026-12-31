@@ -52,6 +52,8 @@ aes-gcm = "0.10.3"
 zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 
 [features]
+morrow-update-fixture = ["morrow-signed-updates", "morrow-updater/qa-fixture"]
+morrow-signed-updates = ["dep:morrow-updater", "dep:semver", "dep:dirs", "arctic-core/morrow-update-storage"]
 default = ["offline-accounts"]
 # Offline (username-only) accounts (on by default; `--no-default-features` leaves them out).
 offline-accounts = ["arctic-core/offline-accounts"]
@@ -71,6 +73,9 @@ ksni = { version = "0.3", default-features = false, features = ["async-io", "blo
 libc = "0.2"
 
 [target."cfg(windows)".dependencies]
+morrow-updater = { path = "../morrow-updater", optional = true }
+semver = { version = "1.0.28", optional = true }
+dirs = { version = "7.0.0", optional = true }
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 tray-icon = { version = "0.25.1", default-features = false }
 # Windows' own H.264 encoder, for replay videos without FFmpeg; the Start menu shortcut (Shell).

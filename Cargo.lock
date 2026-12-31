@@ -324,6 +324,7 @@ dependencies = [
  "arctic-panorama",
  "arctic-share",
  "arctic-voice",
+ "dirs",
  "discord-rich-presence",
  "eframe",
  "egui_commonmark",
@@ -336,6 +337,7 @@ dependencies = [
  "log",
  "lzma-rs",
  "memmap2",
+ "morrow-updater",
  "open",
  "parking_lot",
  "percent-encoding",
@@ -344,6 +346,7 @@ dependencies = [
  "qrcode",
  "raw-window-handle",
  "rfd",
+ "semver",
  "serde",
  "serde_json",
  "sevenz-rust2",
@@ -3557,6 +3560,21 @@ checksum = "4b18443e9c262bfe8fa82f51666e2642c53393f7e5c27b3e1aeab922cff5b9d8"
 dependencies = [
  "libc",
  "wasi",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "morrow-updater"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "ring",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "ureq",
  "windows-sys 0.61.2",
 ]
 

@@ -38,13 +38,19 @@ pub mod location;
 pub use location::RootSource;
 
 /// Env var to relocate all launcher data (handy for development).
+#[cfg(not(all(windows, feature = "morrow-update-storage")))]
 pub const DATA_DIR_ENV: &str = "ARCTIC_DATA_DIR";
+#[cfg(all(windows, feature = "morrow-update-storage"))]
+pub const DATA_DIR_ENV: &str = "MORROW_DATA_DIR";
 /// Marker file next to the executable that enables portable mode.
 pub const PORTABLE_MARKER: &str = "portable.txt";
 /// Also accepted: Windows Explorer hides extensions, so a file named "portable.txt" there is
 /// often really "portable.txt.txt".
 const PORTABLE_MARKERS: [&str; 2] = [PORTABLE_MARKER, "portable.txt.txt"];
+#[cfg(not(all(windows, feature = "morrow-update-storage")))]
 pub const DIR_NAME: &str = "ArcticLauncher";
+#[cfg(all(windows, feature = "morrow-update-storage"))]
+pub const DIR_NAME: &str = "Morrow";
 
 /// Where the data folder is and why: `ARCTIC_DATA_DIR`, then portable mode, then the folder
 /// picked in Settings → Storage, then the OS local data dir (not roaming: game files are large).

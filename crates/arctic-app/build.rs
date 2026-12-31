@@ -40,7 +40,12 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(&ico.to_string_lossy());
-    res.set("ProductName", "Morrow");
+    let product = if cfg!(feature = "morrow-update-fixture") {
+        "Morrow QA Fixture"
+    } else {
+        "Morrow"
+    };
+    res.set("ProductName", product);
     res.set("FileDescription", "Morrow by Endermost");
     res.set("CompanyName", "Endermost");
     res.set("OriginalFilename", "Morrow.exe");

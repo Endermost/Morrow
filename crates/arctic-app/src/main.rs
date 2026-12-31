@@ -5,6 +5,7 @@ mod app;
 mod arctic_tasks;
 mod art;
 mod auto_update;
+mod morrow_updates;
 mod bedrock_tasks;
 mod bridge_host;
 #[cfg(any(windows, test))]
@@ -83,7 +84,8 @@ pub static NvOptimusEnablement: u32 = 1;
 pub static AmdPowerXpressRequestHighPerformance: u32 = 1;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(code) = morrow_updates::early(&mut args) { std::process::exit(code); }
     if args.first().map(String::as_str) == Some("--video-tool") {
         std::process::exit(video_encoder::run_tool(&args[1..]));
     }
@@ -107,6 +109,27 @@ fn main() {
         single_instance::Claim::Forwarded => return,
         single_instance::Claim::Primary(rx) => rx,
     };
+    if morrow_updates::configured() {
+        // Read the active profile without migrating or writing settings before handoff.
+        // If the preference cannot be read, only interrupted recovery may proceed.
+        let allow_update = (|| {
+            let profiles = arctic_core::storage::load_json::<ProfileStore>(&dirs.profiles_file()).ok()?;
+            let active = match profiles {
+                Some(p) if !p.active.is_empty() && p.active.bytes().all(|b| {
+                    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')
+                }) => dirs.with_profile(&p.active),
+                Some(_) => return None,
+                None => dirs.clone(),
+            };
+            let settings = arctic_core::storage::load_json::<arctic_core::settings::Settings>(
+                &active.settings_file(),
+            ).ok()?.unwrap_or_default();
+            Some(settings.auto_install_updates)
+        })().unwrap_or(false);
+        if let Some(code) = morrow_updates::startup(&args, allow_update) {
+            std::process::exit(code);
+        }
+    }
     arctic_core::settings::Settings::migrate_profiles(&dirs);
     // Hidden in the tray (a hidden start, or the launcher handing the tray over): keep only the
     // icon, not a whole window's memory. Another start or the menu brings the launcher back.

@@ -1,0 +1,24 @@
+[package]
+name = "morrow-updater"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+ring = "=0.17.14"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.151"
+semver = "=1.0.28"
+sha2 = "=0.11.0"
+hex = "=0.4.3"
+tempfile = "=3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
+[dependencies.ureq]
+version = "=3.4.2"
+features = ["platform-verifier"]
+
+[features]
+qa-fixture = []

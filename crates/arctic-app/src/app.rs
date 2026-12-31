@@ -366,7 +366,7 @@ impl ArcticApp {
             }
         });
         let update =
-            if data.settings.check_updates_on_start && !arctic_core::update::managed_by_flatpak() {
+            if arctic_core::update::updates_enabled() && data.settings.check_updates_on_start && !arctic_core::update::managed_by_flatpak() {
                 // Once the window is up, so the check doesn't slow down opening the launcher.
                 tasks.check_update_after(
                     data.settings.update_channel,
@@ -495,7 +495,9 @@ impl ArcticApp {
         }
         app.note_new_version();
         app.devshot_update_prompts();
-        crate::auto_update::spawn(app.dirs.clone(), app.tasks.clone());
+        if arctic_core::update::updates_enabled() {
+            crate::auto_update::spawn(app.dirs.clone(), app.tasks.clone());
+        }
         // Window control is wired up here so it works on machines without a tray as well.
         crate::window::adopt_context(&cc.egui_ctx);
         // The window stays hidden until a first frame exists; the watchdog makes sure one does.
@@ -1047,6 +1049,7 @@ impl ArcticApp {
             self.runs.any_active(),
         );
         let playing = self.runs.any_active();
+        crate::morrow_updates::tick(self.settings.auto_install_updates, playing);
         if !playing {
             self.voice.forget_place();
         }
@@ -1845,6 +1848,7 @@ impl eframe::App for ArcticApp {
         }
         self.devshot_share();
         self.devshot.update(&ctx);
+        crate::morrow_updates::first_frame();
     }
 
     /// Runs even when eframe skips the egui pass (window hidden, minimized, occluded, or no

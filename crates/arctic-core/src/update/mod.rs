@@ -33,11 +33,14 @@ pub mod notes;
 
 pub use notes::ReleaseNotes;
 
-pub const GITHUB_REPO: &str = "brksfrb/arctic-launcher";
+pub const GITHUB_REPO: &str = "Endermost/Morrow";
 /// Personal test builds flip this to true: such an exe carries an unreleased Arctic Client pack,
 /// so it never offers or installs a public release over itself. Must stay false on release branches.
 /// Every update path (start-up check, background auto-install, manual check) goes through [`check`].
 const PERSONAL_BUILD: bool = false;
+
+/// This controls only the legacy Arctic updater. Morrow verifies its own signed feed.
+pub fn updates_enabled() -> bool { false }
 
 /// Whether this build uses a public release version for the unsigned-build notice.
 pub fn is_release_build() -> bool {
@@ -195,7 +198,7 @@ struct Asset {
 /// Check the public releases for the newest applicable release. `Ok(None)` = up to date.
 /// `Internal` here means the stable releases only; [`check_internal`] adds the internal builds.
 pub fn check(channel: UpdateChannel) -> Result<Option<UpdateInfo>> {
-    if managed_by_flatpak() || PERSONAL_BUILD {
+    if !updates_enabled() || managed_by_flatpak() || PERSONAL_BUILD {
         return Ok(None);
     }
     let releases = releases::fetch(GITHUB_REPO, RELEASES_PER_PAGE)?;
@@ -214,7 +217,7 @@ pub fn check(channel: UpdateChannel) -> Result<Option<UpdateInfo>> {
 pub fn check_internal(
     internal: impl FnOnce() -> Result<(String, internal::InternalReply)>,
 ) -> Result<Option<UpdateInfo>> {
-    if managed_by_flatpak() || PERSONAL_BUILD {
+    if !updates_enabled() || managed_by_flatpak() || PERSONAL_BUILD {
         return Ok(None);
     }
     // Internal builds are plain binaries only: an AppImage follows the stable releases.
@@ -237,6 +240,7 @@ pub fn internal_notes(dirs: &DataDirs) -> Option<ReleaseNotes> {
 /// What changed since `since` (the version that ran before an update), up to this version:
 /// every release in between, newest first. Pre-releases count only on the beta channel.
 pub fn notes_since(channel: UpdateChannel, since: &str) -> Result<ReleaseNotes> {
+    if !updates_enabled() { return Ok(ReleaseNotes::default()); }
     let releases = releases::fetch(GITHUB_REPO, RELEASES_PER_PAGE)?;
     let current = semver::Version::parse(APP_VERSION).map_err(|e| Error::Other(e.to_string()))?;
     let since = parse_tag(since);
@@ -446,6 +450,7 @@ fn sweep_stale_updates(dir: &Path, keep: &Path, min_age: Duration) {
 
 /// Download, verify and swap in the new executable. Call `restart` afterwards.
 pub fn download_and_apply(dirs: &DataDirs, info: &UpdateInfo, progress: Progress) -> Result<()> {
+    if !updates_enabled() { return Err(Error::Other("Legacy Arctic updates are disabled for Morrow.".into())); }
     let target = InstallTarget::detect();
     if target == InstallTarget::Flatpak {
         return Err(Error::Other(
@@ -624,6 +629,15 @@ pub fn restart_with(args: &[&str]) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn morrow_alpha_never_checks_upstream_releases() {
+        use super::*;
+        assert!(!updates_enabled());
+        assert!(check(UpdateChannel::Stable).unwrap().is_none());
+        assert!(check(UpdateChannel::Beta).unwrap().is_none());
+        assert!(check_internal(|| panic!("disabled updater must not request internal feed")).unwrap().is_none());
+        assert!(notes_since(UpdateChannel::Stable, "0.0.0").unwrap().is_empty());
+    }
     #[test]
     fn leftovers_of_a_cut_short_update_are_removed() {
         let dir = tempfile::tempdir().unwrap();
