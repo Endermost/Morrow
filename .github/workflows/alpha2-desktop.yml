@@ -1,0 +1,70 @@
+name: First Light published alpha.2 desktop diagnosis
+on:
+  push:
+    branches: [qa/alpha2-desktop-diagnostics]
+permissions: {}
+jobs:
+  fixture:
+    if: github.repository == 'Endermost/Morrow' && github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - name: Diagnose published alpha.2 rendering on Windows without building or uploading
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Expected a standard hosted runner'}
+          $archive="$env:RUNNER_TEMP\graphics.7z"
+          curl.exe -fsSL --retry 2 -o $archive 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z'
+          if($LASTEXITCODE -or (Get-FileHash $archive).Hash -ne '64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1'){throw 'Incorrect Mesa archive'}
+          function Add-Driver($dest) {
+            7z e $archive "-o$dest" -y x64/opengl32.dll x64/libgallium_wgl.dll
+            if($LASTEXITCODE -or (Get-Item "$dest\opengl32.dll").Length -ne 139264 -or (Get-Item "$dest\libgallium_wgl.dll").Length -ne 61728256){throw 'Graphics driver failed'}
+          }
+          function Block-Launcher($image) {
+            $rule=New-NetFirewallRule -DisplayName "Morrow-Disposable-$([Guid]::NewGuid())" -Program $image -Direction Outbound -Action Block -Profile Any -Enabled True
+            $active=Get-NetFirewallRule -PolicyStore ActiveStore -Name $rule.Name
+            if(!$active -or $active.Action -ne 'Block' -or $active.Enabled -ne 'True' -or $active.Direction -ne 'Outbound' -or ($active|Get-NetFirewallApplicationFilter).Program -ne $image){throw 'Missing outbound block'}
+            if(Get-NetFirewallProfile | Where-Object Enabled -ne 'True'){Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True}
+            if(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object Enabled -ne 'True'){throw 'Firewall inactive'}
+            Write-Host 'PASS outbound blocked for disposable launcher'
+          }
+          function New-Data($path) {
+            $env:MORROW_DATA_DIR=$path
+            $d="$path\profiles\default"
+            New-Item -ItemType Directory "$d\instances\example" -Force | Out-Null
+            [IO.File]::WriteAllText("$path\profiles.json",'{"active":"default","profiles":[{"id":"default","name":"Test","color":[123,200,251],"created":1798671558}]}')
+            [IO.File]::WriteAllText("$d\settings.json",'{"auto_install_updates":false,"discord_presence":false,"tray":false,"intro":false,"crash_reports":"never"}')
+            [IO.File]::WriteAllText("$d\instances\example\sentinel.txt",'unchanged')
+          }
+          $path="$env:RUNNER_TEMP\Morrow.exe"
+          curl.exe -fsSL --retry 2 'https://github.com/Endermost/Morrow/releases/download/v0.1.0-alpha.2/Morrow-windows-x64.exe' -o $path
+          if($LASTEXITCODE -or (Get-FileHash $path).Hash -ne '897bb0f6adb0d1ba472a8e80b5dd2cf77fa629e9dbd51dd1a40a06ef225bc2b9'){throw 'Expected published alpha.2'}
+          Block-Launcher $path
+          Add-Driver $env:RUNNER_TEMP
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          function Probe-Desktop($trial){
+            New-Data "$env:RUNNER_TEMP\fixture$trial"
+            $errfile="$env:RUNNER_TEMP\desktop$trial.txt"
+            $p=Start-Process $path -WorkingDirectory $env:RUNNER_TEMP -PassThru -RedirectStandardError $errfile
+            try{
+              Start-Sleep 14
+              $p.Refresh()
+              if($p.HasExited){Write-Host "Exited $($p.ExitCode)"}else{
+                Write-Host "Process $($p.ProcessName) match=$($p.Path -eq $path) window=$($p.MainWindowTitle) handle=$($p.MainWindowHandle) responding=$($p.Responding)"
+                $pidCondition=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty,$p.Id)
+                $windows=[Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children,$pidCondition)
+                foreach($w in $windows){Write-Host "Window $($w.Current.ClassName) $($w.Current.Name) $($w.Current.BoundingRectangle)"}
+                $p.Modules | Where-Object ModuleName -match 'opengl|gallium' | ForEach-Object {Write-Host "Loaded $($_.FileName)"}
+              }
+              Get-Content $errfile -Tail 50 | Where-Object {$_ -match 'panic|graphics|window|context|error|failed|startup|OpenGL|Mesa|exception'} | ForEach-Object {Write-Host $_.Substring(0,[Math]::Min(300,$_.Length))}
+              Get-ChildItem $env:MORROW_DATA_DIR -Recurse -Filter 'launcher.log' | ForEach-Object {
+                Get-Content $_.FullName -Tail 25 | Where-Object {$_ -match 'panic|graphics|window|context|error|failed|startup|OpenGL|Mesa'} | ForEach-Object {Write-Host $_.Substring(0,[Math]::Min(300,$_.Length))}
+              }
+            }finally{if(!$p.HasExited){Stop-Process -Id $p.Id -Force};Start-Sleep 2}
+          }
+          Probe-Desktop 1
+          $env:GALLIUM_DRIVER='llvmpipe'
+          $env:LIBGL_ALWAYS_SOFTWARE='1'
+          $env:RUST_BACKTRACE='1'
+          Probe-Desktop 2
