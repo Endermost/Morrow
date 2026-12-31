@@ -10,6 +10,10 @@ pub const APP_VERSION:&str=env!("MORROW_FIXTURE_VERSION");
 mod updater;
 #[cfg(all(windows,feature="morrow-update-fixture"))]
 fn main(){
+    let root=std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
+    if let Err(err)=morrow_updater::install_acl::validate(&root){
+        std::fs::write(root.join("fixture-validation.txt"),err.to_string()).unwrap();
+    }
     let mut args:Vec<_>=std::env::args().skip(1).collect();
     if let Some(code)=updater::early(&mut args){std::process::exit(code)}
     assert!(updater::configured());

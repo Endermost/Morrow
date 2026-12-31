@@ -1,7 +1,7 @@
 name: First Light signed update handoff
 on:
   push:
-    branches: [qa/first-light-handoff-uuid]
+    branches: [qa/first-light-handoff-owner]
 permissions: {}
 jobs:
   fixture:
@@ -46,6 +46,13 @@ jobs:
           if(!$local.StartsWith("$base\")){throw 'Outside QA'}
           $root="$local\Programs\Morrow"
           $exe="$root\Morrow.exe"
+          $acl=Get-Acl -LiteralPath $root
+          $user=[Security.Principal.WindowsIdentity]::GetCurrent().User
+          if(!$acl.GetOwner([Security.Principal.SecurityIdentifier]).Equals($user)){
+            Write-Host 'Hosted elevated runner did not create a per-user owned fixture. Setting only disposable fixture owner.'
+            $acl.SetOwner($user)
+            Set-Acl -LiteralPath $root -AclObject $acl
+          }
           $env:LOCALAPPDATA=$local
           $env:MORROW_DATA_DIR="$local\Data"
           New-Item -ItemType Directory "$local\Data\instances\test" -Force | Out-Null
@@ -57,7 +64,7 @@ jobs:
           }
           function Invoke-Entry {
             $p=Start-Process $exe -PassThru
-            if(!$p.WaitForExit(30000) -or $p.ExitCode -ne 0){throw "Startup failed $($p.ExitCode)"}
+            if(!$p.WaitForExit(30000) -or $p.ExitCode -ne 0){if(Test-Path "$root\fixture-validation.txt"){Get-Content "$root\fixture-validation.txt"}; throw "Startup failed $($p.ExitCode)"}
             Start-Sleep 8
           }
           & target\debug\examples\fixture_feed.exe $root "$base\good.exe" '0.1.0-alpha.3' 3
