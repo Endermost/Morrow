@@ -52,7 +52,7 @@
   "tasks.friend_added": "已添加好友",
   "tasks.game_folder_for_this_instance": "此实例的游戏文件夹",
   "tasks.game_open": "游戏已打开",
-  "tasks.get_arctic_launcher": "获取 Arctic Launcher",
+  "tasks.get_arctic_launcher": "获取 Morrow",
   "tasks.hang_at_exit_client_hung_for_at_least": "退出时仍在卡死：客户端至少已卡住 {duration}；最后一次看门狗快照时仍处于冻结状态，未记录到恢复。",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "退出时仍在卡死：客户端至少已在 {frame} 卡住 {duration}；最后一次看门狗快照时仍处于冻结状态，未记录到恢复。",
   "tasks.help_diagnose_this_freeze": "愿意帮助我们排查这次卡死吗？",

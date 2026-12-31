@@ -52,7 +52,7 @@
   "tasks.friend_added": "Arkadaş eklendi",
   "tasks.game_folder_for_this_instance": "Bu örnek için oyun klasörü",
   "tasks.game_open": "Oyun açık",
-  "tasks.get_arctic_launcher": "Arctic Launcher'ı edin",
+  "tasks.get_arctic_launcher": "Morrow'ı edin",
   "tasks.hang_at_exit_client_hung_for_at_least": "Çıkışta takılma: istemci en az {duration} boyunca donmuş haldeydi; son watchdog anlığında hâlâ donuktu, toparlanma kaydı yok.",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "Çıkışta takılma: istemci en az {duration} boyunca {frame} içinde donmuş haldeydi; son watchdog anlığında hâlâ donuktu, toparlanma kaydı yok.",
   "tasks.help_diagnose_this_freeze": "Bu donmanın nedenini bulmamıza yardım etmek ister misin?",

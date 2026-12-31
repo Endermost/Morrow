@@ -52,7 +52,7 @@
   "tasks.friend_added": "Amico aggiunto",
   "tasks.game_folder_for_this_instance": "Cartella di gioco per questa istanza",
   "tasks.game_open": "Gioco aperto",
-  "tasks.get_arctic_launcher": "Scarica Arctic Launcher",
+  "tasks.get_arctic_launcher": "Scarica Morrow",
   "tasks.hang_at_exit_client_hung_for_at_least": "Blocco in uscita: il client era bloccato da almeno {duration}; ancora bloccato all'ultimo snapshot del watchdog, nessun recupero registrato.",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "Blocco in uscita: il client era bloccato da almeno {duration} in {frame}; ancora bloccato all'ultimo snapshot del watchdog, nessun recupero registrato.",
   "tasks.help_diagnose_this_freeze": "Vuoi aiutarci a diagnosticare questo blocco?",

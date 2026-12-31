@@ -52,7 +52,7 @@
   "tasks.friend_added": "Freund hinzugefügt",
   "tasks.game_folder_for_this_instance": "Spielordner für diese Instanz",
   "tasks.game_open": "Spiel offen",
-  "tasks.get_arctic_launcher": "Arctic Launcher holen",
+  "tasks.get_arctic_launcher": "Morrow holen",
   "tasks.hang_at_exit_client_hung_for_at_least": "Beim Beenden hängen geblieben: Der Client war mindestens {duration} eingefroren; beim letzten Watchdog-Schnappschuss immer noch eingefroren, keine Erholung aufgezeichnet.",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "Beim Beenden hängen geblieben: Der Client war mindestens {duration} in {frame} eingefroren; beim letzten Watchdog-Schnappschuss immer noch eingefroren, keine Erholung aufgezeichnet.",
   "tasks.help_diagnose_this_freeze": "Bei der Diagnose dieses Hängers helfen?",

@@ -52,7 +52,7 @@
   "tasks.friend_added": "Ami ajouté",
   "tasks.game_folder_for_this_instance": "Dossier de jeu de cette instance",
   "tasks.game_open": "Jeu ouvert",
-  "tasks.get_arctic_launcher": "Obtenir Arctic Launcher",
+  "tasks.get_arctic_launcher": "Obtenir Morrow",
   "tasks.hang_at_exit_client_hung_for_at_least": "Blocage à la fermeture : le client était figé depuis au moins {duration} ; toujours figé au dernier instantané du watchdog, aucune reprise enregistrée.",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "Blocage à la fermeture : le client était figé depuis au moins {duration} dans {frame} ; toujours figé au dernier instantané du watchdog, aucune reprise enregistrée.",
   "tasks.help_diagnose_this_freeze": "Aider à diagnostiquer ce blocage ?",

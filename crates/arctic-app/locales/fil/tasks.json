@@ -52,7 +52,7 @@
   "tasks.friend_added": "Naidagdag ang kaibigan",
   "tasks.game_folder_for_this_instance": "Folder ng laro para sa instance na ito",
   "tasks.game_open": "Bukas ang laro",
-  "tasks.get_arctic_launcher": "Kunin ang Arctic Launcher",
+  "tasks.get_arctic_launcher": "Kunin ang Morrow",
   "tasks.hang_at_exit_client_hung_for_at_least": "Nag-hang sa pagsara: nag-hang ang client nang hindi bababa sa {duration}; naka-freeze pa rin sa huling watchdog snapshot, walang naitalang recovery.",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "Nag-hang sa pagsara: nag-hang ang client nang hindi bababa sa {duration} sa {frame}; naka-freeze pa rin sa huling watchdog snapshot, walang naitalang recovery.",
   "tasks.help_diagnose_this_freeze": "Tumulong sa pag-diagnose ng freeze na ito?",

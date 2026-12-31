@@ -52,7 +52,7 @@
   "tasks.friend_added": "Friend added",
   "tasks.game_folder_for_this_instance": "Game folder for this instance",
   "tasks.game_open": "Game open",
-  "tasks.get_arctic_launcher": "Get Arctic Launcher",
+  "tasks.get_arctic_launcher": "Get Morrow",
   "tasks.hang_at_exit_client_hung_for_at_least": "Hang at exit: client hung for at least {duration}; still frozen at the last watchdog snapshot, no recovery recorded.",
   "tasks.hang_at_exit_client_hung_for_at_least_in": "Hang at exit: client hung for at least {duration} in {frame}; still frozen at the last watchdog snapshot, no recovery recorded.",
   "tasks.help_diagnose_this_freeze": "Help diagnose this freeze?",
